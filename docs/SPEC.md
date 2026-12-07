@@ -1,0 +1,92 @@
+# Paper → Silicon — Architecture Spec
+
+Hand-drawn FSM / circuit sketch → structured spec → Verilog → iverilog simulation with a
+self-repair loop → animated on a virtual dev board in the browser. All AI runs locally
+(Ollama), no paid service.
+
+Hackathon: AI OpenBuild (Devpost). Deadline: **2026-12-10** (Eastern Time). See `SUBMISSION.md`.
+
+## Scope (keep it small, make it work)
+
+- Supported sketches: **synchronous FSMs** (Moore first, Mealy if time) and simple counters/shifters.
+- Not supported (state it as a limitation): arbitrary datapaths, multi-clock, analog, memories.
+
+## Machine
+
+- Windows 11, RTX 3060 Ti 8 GB, 32 GB RAM.
+- iverilog already installed at `C:\Code-driven\iverilog\bin\` (iverilog + vvp).
+- Ollama is NOT installed yet.
+
+## Models (local, via Ollama at http://localhost:11434)
+
+| Role | Default model | Notes |
+|---|---|---|
+| Vision: image → spec JSON | `qwen2.5vl:7b` | must fit 8 GB VRAM |
+| Code: spec → Verilog + testbench, repair | `qwen2.5-coder:7b` | |
+
+Model names live in one config file (`backend/config.py` or `.env`), never hard-coded.
+Only one model should be loaded at a time (8 GB VRAM) — use Ollama `keep_alive` sensibly.
+
+## Pipeline
+
+1. **vision**: image → `DesignSpec` JSON (schema below). Validate with pydantic; on invalid JSON retry once with the validation error.
+2. **rtl**: `DesignSpec` → `design.v` (module `fsm_core`) + `tb.v` (self-checking testbench derived from the spec's transitions, prints `PASS`/`FAIL ...`).
+3. **board wrapper**: deterministic template (NOT AI) `top.v` maps `fsm_core` ports to the board pins using `board_map`.
+4. **sim**: `iverilog -g2012` + `vvp`, timeout, capture compile errors, testbench output and a VCD.
+5. **repair loop**: on compile error or FAIL, feed error + code back to the coder model; max **4** attempts. Record every attempt (code diff, error, pass/fail) — this is shown in the UI and used for the eval numbers.
+
+Also a **no-repair baseline** mode (1 attempt) so eval can report "baseline X% → with repair Y%".
+
+## DesignSpec schema (shared contract)
+
+```json
+{
+  "name": "traffic_light",
+  "kind": "moore",
+  "inputs":  [{"name": "go", "width": 1}],
+  "outputs": [{"name": "light", "width": 3}],
+  "states":  ["RED", "GREEN", "YELLOW"],
+  "reset_state": "RED",
+  "transitions": [{"from": "RED", "to": "GREEN", "cond": "go"}],
+  "state_outputs": {"RED": {"light": "3'b100"}},
+  "board_map": {"go": "btn[0]", "light": "led[2:0]"},
+  "notes": "anything the vision model was unsure about"
+}
+```
+
+## Virtual board (pin contract)
+
+`top(input clk, input rst_n, input [3:0] btn, output [7:0] led, output [6:0] hex0, output [6:0] hex1)`
+
+Generic board drawn in the browser: 8 LEDs, 2 seven-segment digits, 4 push buttons, reset.
+Do not copy any vendor's board branding.
+
+## Backend API (FastAPI, Python 3.11+)
+
+- `POST /api/runs` — multipart `image`, optional `mode` (`repair` | `baseline`) → `{run_id}`
+- `GET /api/runs/{id}/events` — SSE stream of events:
+  - `{"type":"stage","stage":"vision|rtl|sim|repair|done","attempt":1}`
+  - `{"type":"spec","spec":DesignSpec}`
+  - `{"type":"attempt","attempt":n,"verilog":"...","testbench":"...","compile_log":"...","sim_log":"...","passed":bool}`
+  - `{"type":"done","passed":bool,"attempts":n}` / `{"type":"error","message":"..."}`
+- `POST /api/runs/{id}/board` — `{"cycles":200,"btn_events":[{"cycle":10,"btn":1}]}` → re-sims `top.v` with that stimulus →
+  `{"cycles":200,"led":[...],"hex0":[...],"hex1":[...]}` (one value per cycle)
+- `GET /api/runs/{id}/vcd` — WaveDrom-ready JSON of the main testbench signals.
+
+`shared/fixtures/` holds example responses (a full event list + a board response) so the
+frontend can be built against a mock before the backend is ready.
+
+## Repo layout
+
+```
+backend/    Python: pipeline, API, sim runner
+frontend/   Vite + TypeScript UI: upload, live repair timeline, WaveDrom, virtual board
+eval/       sketches/ (test images), run_eval.py, results/ (csv + summary.md)
+shared/fixtures/
+docs/       SPEC.md, SUBMISSION.md, BUILDLOG.md
+```
+
+## Build log
+
+Append to `docs/BUILDLOG.md` as you go: prompts/model config, design choices, test results,
+failure cases. The submission needs this.
