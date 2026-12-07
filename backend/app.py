@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import shutil
-import tempfile
 import threading
 import uuid
 from pathlib import Path
@@ -15,12 +13,11 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
+from . import board as board_sim
 from . import config, llm
 from .pipeline import run_pipeline
 from .schema import DesignSpec
-from .sim import compile_and_run
 from .vcd import vcd_to_wavedrom
-from .wrapper import board_testbench, parse_board_output
 
 app = FastAPI(title="Paper → Silicon backend", version="0.1.0")
 app.add_middleware(
@@ -70,6 +67,11 @@ def _worker(run: Run, image: bytes) -> None:
     try:
         with _gpu_lock:
             run.summary = run_pipeline(run.dir, image, run.mode, run.emit)
+        if run.summary and run.summary.get("attempts"):
+            try:  # 預先 compile board sim，第一次按按鈕就不用等
+                board_sim.ensure_compiled(run.dir)
+            except Exception:  # noqa: BLE001
+                pass
     except Exception as e:  # noqa: BLE001
         run.emit({"type": "error", "message": f"internal error: {e}"})
         run.emit({"type": "done", "passed": False, "attempts": 0})
@@ -164,25 +166,30 @@ class BtnEvent(BaseModel):
 class BoardRequest(BaseModel):
     cycles: int = Field(200, ge=1, le=5000)
     btn_events: list[BtnEvent] = Field(default_factory=list)
+    # 另一種寫法：直接給每個 cycle 的 btn[3:0] bitmask（有給就忽略 btn_events）
+    btn_trace: list[int] | None = None
 
 
 @app.post("/api/runs/{run_id}/board")
 def board(run_id: str, req: BoardRequest) -> dict:
+    """第一次呼叫會 compile（~0.5-1 s），之後同一個 run 只跑 vvp（數十 ms）。"""
     d = _run_dir(run_id)
-    if not (d / "design.v").exists() or not (d / "top.v").exists():
-        raise HTTPException(409, "no design yet for this run")
-    work = Path(tempfile.mkdtemp(prefix="board_", dir=d))
     try:
-        shutil.copy(d / "design.v", work / "design.v")
-        shutil.copy(d / "top.v", work / "top.v")
-        (work / "board_tb.v").write_text(
-            board_testbench(req.cycles, [e.model_dump() for e in req.btn_events]), encoding="utf-8")
-        res = compile_and_run(work, ["design.v", "top.v", "board_tb.v"], "board_tb", out_name="board.vvp")
-        if not res.compiled:
-            raise HTTPException(422, f"board simulation failed to compile: {res.compile_log[:1000]}")
-        return parse_board_output(res.sim_log, req.cycles)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+        return board_sim.simulate(d, req.cycles, [e.model_dump() for e in req.btn_events], req.btn_trace)
+    except board_sim.BoardError as e:
+        code = 409 if "no design" in str(e) else 422
+        raise HTTPException(code, str(e)) from e
+
+
+@app.post("/api/runs/{run_id}/board/warmup")
+def board_warmup(run_id: str) -> dict:
+    """前端在 done 之後可以先呼叫，讓第一次按按鈕也不用等 compile。"""
+    d = _run_dir(run_id)
+    try:
+        _, compiled = board_sim.ensure_compiled(d)
+    except board_sim.BoardError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ready": True, "compiled": compiled}
 
 
 @app.get("/api/runs/{run_id}/vcd")

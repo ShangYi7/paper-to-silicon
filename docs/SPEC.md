@@ -110,6 +110,15 @@ All changes below are **additive** — every field in the original contract abov
 - `stage` event: the stage for attempt ≥ 2 is `"repair"` (then `"sim"`); `attempt` is 0 for vision.
 - `done` event: extra `"run_id"`. `error` event may carry `"stage"`.
 - `POST /api/runs/{id}/board`: each `btn_events` item may have optional `"duration"` (cycles held, default 1).
+  **Batching / speed:** the board sim is compiled **once per run** and cached (`backend/board.py`); every call
+  after that only runs `vvp` with the new stimulus (~30–60 ms for up to 2048 cycles, vs ~0.5–1 s before).
+  Send the whole press script in one call: either `btn_events` (any number of events, presses at the same
+  cycle are OR-ed, so two buttons at once = two events with the same `cycle`) or the alternative
+  `"btn_trace": [int, ...]` = btn[3:0] bitmask per cycle (if present, `btn_events` is ignored).
+  `cycles` max 5000. Response has extra fields `"compiled"` (bool, true when this call had to compile) and
+  `"sim_ms"`. The backend pre-compiles right after a run finishes; `POST /api/runs/{id}/board/warmup` →
+  `{"ready":true,"compiled":bool}` forces it (e.g. when re-opening an old run). The sim is deterministic:
+  same script → same result, so the frontend can re-request a longer window with the same events.
   A button pressed at cycle `k` is seen by the clock edge at the end of cycle `k`, so outputs change at `k+1`.
   `led[i]` bit i = LED i. `hex0/hex1` are 7-bit segment masks, active-high, bit0=a … bit6=g.
   Outputs of width ≤ 4 mapped to a hex digit go through a 0–F decoder.

@@ -57,6 +57,7 @@ def compile_and_run(
     top: str,
     out_name: str = "sim.vvp",
     timeout: float | None = None,
+    run: bool = True,
 ) -> SimResult:
     timeout = timeout or config.SIM_TIMEOUT_S
     workdir.mkdir(parents=True, exist_ok=True)
@@ -68,6 +69,8 @@ def compile_and_run(
     clog = _clean(clog, workdir)
     if rc != 0 or to:
         return SimResult(False, False, clog or "compile failed", "", timed_out=to)
+    if not run:
+        return SimResult(True, False, clog, "")
     rc, slog, to = _run([config.vvp_exe(), "-n", out_name], workdir, timeout)
     slog = _clean(slog, workdir)
     passed = (not to) and ("PASS" in slog) and ("FAIL" not in slog)

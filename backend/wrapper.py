@@ -154,40 +154,6 @@ def generate_top(spec: DesignSpec) -> tuple[str, dict[str, str]]:
     return "\n".join(lines) + "\n", mapping
 
 
-def board_testbench(cycles: int, btn_events: list[dict]) -> str:
-    """產生 board 模擬用 testbench：每個 cycle 印一行 led/hex0/hex1。
-
-    btn_event: {"cycle": int, "btn": int(0-3), "duration": int(預設 1)} -> 該按鈕在這些 cycle 被按住 (=1)。
-    """
-    cycles = max(1, min(int(cycles), 5000))
-    pressed: dict[int, int] = {}
-    for ev in btn_events:
-        c = int(ev.get("cycle", 0))
-        b = int(ev.get("btn", 0)) & 3
-        d = max(1, int(ev.get("duration", 1)))
-        for k in range(c, min(c + d, cycles)):
-            pressed[k] = pressed.get(k, 0) | (1 << b)
-    L = [
-        "`timescale 1ns/1ps",
-        "module board_tb;",
-        "  reg clk = 1'b0; reg rst_n = 1'b0; reg [3:0] btn = 4'b0;",
-        "  wire [7:0] led; wire [6:0] hex0; wire [6:0] hex1;",
-        "  top u_top(.clk(clk), .rst_n(rst_n), .btn(btn), .led(led), .hex0(hex0), .hex1(hex1));",
-        "  always #5 clk = ~clk;",
-        "  integer c;",
-        "  initial begin",
-        "    @(negedge clk); @(negedge clk); rst_n = 1'b1; #1;",
-        '    $display("C 0 %b %b %b", led, hex0, hex1);',
-    ]
-    # cycle 0 = 剛 reset 完的狀態；cycle k 的輸出 = 在 cycle k-1 套用 btn 後的那個 posedge 之後
-    for c in range(1, cycles):
-        val = pressed.get(c - 1, 0)
-        wait_neg = "@(negedge clk); " if c > 1 else ""  # reset 剛在 negedge 釋放，第一步不要多等一個 posedge
-        L.append(f"    {wait_neg}btn = 4'b{val:04b}; @(posedge clk); #1; $display(\"C {c} %b %b %b\", led, hex0, hex1);")
-    L += ["    $finish;", "  end", "endmodule"]
-    return "\n".join(L) + "\n"
-
-
 def parse_board_output(text: str, cycles: int) -> dict:
     led, h0, h1 = [], [], []
     for line in text.splitlines():

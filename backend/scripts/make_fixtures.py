@@ -15,8 +15,8 @@ from backend.schema import DesignSpec
 from backend.sim import run_testbench, trim_sim_log
 from backend.tbgen import generate_testbench
 from backend.vcd import vcd_to_wavedrom
-from backend.wrapper import board_testbench, generate_top, parse_board_output
-from backend.sim import compile_and_run
+from backend.wrapper import generate_top
+from backend import board as board_sim
 
 SPEC = {
     "name": "traffic_light",
@@ -132,10 +132,9 @@ def main() -> None:
 
     req = {"cycles": 40, "btn_events": [{"cycle": 5, "btn": 0}, {"cycle": 15, "btn": 1}, {"cycle": 25, "btn": 0},
                                         {"cycle": 30, "btn": 1, "duration": 3}]}
-    (work / "board_tb.v").write_text(board_testbench(req["cycles"], req["btn_events"]), encoding="utf-8")
-    r = compile_and_run(work, ["design.v", "top.v", "board_tb.v"], "board_tb", out_name="board.vvp")
-    board = parse_board_output(r.sim_log, req["cycles"])
-    assert len(board["led"]) == req["cycles"], r.compile_log + r.sim_log
+    board = board_sim.simulate(work, req["cycles"], req["btn_events"])
+    board.pop("compiled"); board.pop("sim_ms")
+    assert len(board["led"]) == req["cycles"]
     (out_dir / "board_request.json").write_text(json.dumps(req, indent=2), encoding="utf-8")
     (out_dir / "board_response.json").write_text(json.dumps(board), encoding="utf-8")
     shutil.rmtree(work, ignore_errors=True)
