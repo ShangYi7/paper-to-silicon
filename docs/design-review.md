@@ -82,6 +82,10 @@ loading a model; health is now re-checked every 20 s.
 - The home screen is calm on purpose (app-screen rules: no hero header). The striking frames for the
   video are on the run screen: the attempt sliding in, the struck-through line and the new one landing,
   the pipeline line moving, and the board lighting up.
+- No live-backend board screenshot this round. Both models were pulled, but a live traffic-light run
+  stopped after 219 s when the backend rejected the vision spec (`14-live-backend-vision-rejected.png`),
+  and a live 101-detector run was still reading the sketch after 10 minutes (`15-live-backend-reading.png`).
+  The round-1 live board shot is in `before/11-live-backend-board.png`.
 - The board's copper traces are decorative and do not follow a real netlist.
 - Concept-seed (impeccable) did not run, because the taste skill's dealt framed-sheet style already fixed
   the direction. PRODUCT.md was inferred from SPEC and the brief, since a worker can't run the interview.
