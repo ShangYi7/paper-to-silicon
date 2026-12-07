@@ -1,0 +1,21 @@
+Write the Verilog for this finite-state machine.
+
+Design specification (JSON):
+{spec_json}
+
+Readable transition table (priority order within each state, first match wins; otherwise hold):
+{transition_table}
+
+Outputs per state (anything not listed is 0):
+{output_table}
+
+Reset state: {reset_state} (asynchronous, active-low `rst_n`).
+
+Use exactly this module header:
+```verilog
+module fsm_core (
+    {port_decls}
+);
+```
+
+A testbench will check, cycle by cycle, that after each rising clock edge the outputs equal the outputs of the expected state. Return only the complete module in one ```verilog block.

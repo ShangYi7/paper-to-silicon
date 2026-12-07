@@ -1,0 +1,66 @@
+{
+  "name": "washer",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "start",
+      "width": 1
+    },
+    {
+      "name": "done",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "phase",
+      "width": 2
+    }
+  ],
+  "states": [
+    "IDLE",
+    "FILL",
+    "WASH",
+    "SPIN"
+  ],
+  "reset_state": "IDLE",
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "FILL",
+      "cond": "start"
+    },
+    {
+      "from": "FILL",
+      "to": "WASH",
+      "cond": "done"
+    },
+    {
+      "from": "WASH",
+      "to": "SPIN",
+      "cond": "done"
+    },
+    {
+      "from": "SPIN",
+      "to": "IDLE",
+      "cond": "done"
+    }
+  ],
+  "state_outputs": {
+    "IDLE": {
+      "phase": "2'b00"
+    },
+    "FILL": {
+      "phase": "2'b01"
+    },
+    "WASH": {
+      "phase": "2'b10"
+    },
+    "SPIN": {
+      "phase": "2'b11"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "medium"
+}

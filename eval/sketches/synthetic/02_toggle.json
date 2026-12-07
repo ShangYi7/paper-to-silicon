@@ -1,0 +1,44 @@
+{
+  "name": "toggle",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "btn",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "led",
+      "width": 1
+    }
+  ],
+  "states": [
+    "OFF",
+    "ON"
+  ],
+  "reset_state": "OFF",
+  "transitions": [
+    {
+      "from": "OFF",
+      "to": "ON",
+      "cond": "btn"
+    },
+    {
+      "from": "ON",
+      "to": "OFF",
+      "cond": "btn"
+    }
+  ],
+  "state_outputs": {
+    "OFF": {
+      "led": "1'b0"
+    },
+    "ON": {
+      "led": "1'b1"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "easy"
+}

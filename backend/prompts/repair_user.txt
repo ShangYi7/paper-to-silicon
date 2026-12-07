@@ -1,0 +1,30 @@
+Your Verilog for `fsm_core` did not pass. Fix it.
+
+What went wrong ({failure_kind}):
+```
+{error_log}
+```
+{hint}
+
+Your previous code:
+```verilog
+{previous_code}
+```
+
+Reminder of the specification:
+Transition table (priority order within each state, first match wins; otherwise hold):
+{transition_table}
+
+Outputs per state (anything not listed is 0):
+{output_table}
+
+Reset state: {reset_state} (asynchronous, active-low `rst_n`).
+
+Required module header (do not change it):
+```verilog
+module fsm_core (
+    {port_decls}
+);
+```
+
+Think about the exact cause of the first error message, change only what is needed, and return the COMPLETE corrected module in one ```verilog block.

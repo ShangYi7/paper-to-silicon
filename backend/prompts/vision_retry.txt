@@ -1,0 +1,8 @@
+Your previous answer could not be used. The problem was:
+
+{error}
+
+Your previous answer was:
+{previous}
+
+Look at the sketch again and return a corrected JSON object with exactly the required keys. Make sure every state used in "transitions", "reset_state" and "state_outputs" is listed in "states", and every signal in a "cond" is listed in "inputs". Return only the JSON object.

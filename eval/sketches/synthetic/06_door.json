@@ -1,0 +1,66 @@
+{
+  "name": "door",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "open",
+      "width": 1
+    },
+    {
+      "name": "close",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "motor",
+      "width": 2
+    }
+  ],
+  "states": [
+    "CLOSED",
+    "OPENING",
+    "OPENED",
+    "CLOSING"
+  ],
+  "reset_state": "CLOSED",
+  "transitions": [
+    {
+      "from": "CLOSED",
+      "to": "OPENING",
+      "cond": "open"
+    },
+    {
+      "from": "OPENING",
+      "to": "OPENED",
+      "cond": "1"
+    },
+    {
+      "from": "OPENED",
+      "to": "CLOSING",
+      "cond": "close"
+    },
+    {
+      "from": "CLOSING",
+      "to": "CLOSED",
+      "cond": "1"
+    }
+  ],
+  "state_outputs": {
+    "CLOSED": {
+      "motor": "2'b00"
+    },
+    "OPENING": {
+      "motor": "2'b01"
+    },
+    "OPENED": {
+      "motor": "2'b00"
+    },
+    "CLOSING": {
+      "motor": "2'b10"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "medium"
+}

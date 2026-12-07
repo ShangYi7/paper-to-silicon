@@ -1,0 +1,2 @@
+Read this hand-drawn finite-state-machine sketch and return its JSON specification.
+First silently list the circles (states and their outputs), then every arrow (from, to, label), then write the JSON. Return only the JSON object.
