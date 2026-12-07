@@ -90,3 +90,33 @@ docs/       SPEC.md, SUBMISSION.md, BUILDLOG.md
 
 Append to `docs/BUILDLOG.md` as you go: prompts/model config, design choices, test results,
 failure cases. The submission needs this.
+
+## Backend notes / additive fields (backend worker, 2026-12-07)
+
+All changes below are **additive** — every field in the original contract above is unchanged.
+
+- **Testbench is deterministic, not AI.** `tb.v` is generated from the `DesignSpec` by
+  `backend/tbgen.py` (golden model walks every transition, every "hold" case, plus random steps).
+  The coder model only writes `design.v`. Reason: 7B models write wrong testbenches, and then a FAIL
+  can't tell us whether the design or the test is wrong. The `attempt.testbench` field still carries it.
+- **Transition semantics:** the first listed transition whose `cond` is true wins; if none is true the
+  FSM holds. `cond` of `"1"`, `""`, `"else"` means always. Outputs not listed in `state_outputs` are 0.
+  Reset: `rst_n` active-low (tb holds it low across 2 clock edges, so sync or async both pass).
+- `spec` event: extra `"warnings": [string]` (e.g. unreachable state, shadowed transition).
+  `spec.board_map` in the event is the **resolved** mapping actually used by `top.v` (auto-assigned if
+  the sketch didn't say).
+- `attempt` event: extra `"failure_stage": "compile"|"sim"|"timeout"|null`, `"diff"` (unified diff of
+  `design.v` vs previous attempt, `""` for attempt 1), `"duration_s"`.
+- `stage` event: the stage for attempt ≥ 2 is `"repair"` (then `"sim"`); `attempt` is 0 for vision.
+- `done` event: extra `"run_id"`. `error` event may carry `"stage"`.
+- `POST /api/runs/{id}/board`: each `btn_events` item may have optional `"duration"` (cycles held, default 1).
+  A button pressed at cycle `k` is seen by the clock edge at the end of cycle `k`, so outputs change at `k+1`.
+  `led[i]` bit i = LED i. `hex0/hex1` are 7-bit segment masks, active-high, bit0=a … bit6=g.
+  Outputs of width ≤ 4 mapped to a hex digit go through a 0–F decoder.
+- `GET /api/runs/{id}/vcd`: WaveDrom JSON `{"signal":[...], "config":{...}, "head":{...}}`, one sample per
+  clock cycle (first 48 cycles). `exp_state` is the expected state from the golden model (names in `data`).
+- Extra endpoints: `GET /api/health` (ollama + iverilog status), `GET /api/runs/{id}` (run summary JSON),
+  `GET /api/runs/{id}/top.v` (wrapper source, text).
+- Fixtures: `shared/fixtures/events.json` (array of events), `events.sse` (same, raw SSE),
+  `spec.json`, `vcd.json`, `board_request.json` + `board_response.json`, `top.v`.
+  Regenerate with `python -m backend.scripts.make_fixtures` (uses real iverilog).

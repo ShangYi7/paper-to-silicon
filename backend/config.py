@@ -1,0 +1,65 @@
+"""集中設定 (central config)。所有值都可用環境變數或 backend/.env 覆寫，不要寫死在程式裡。"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+REPO_DIR = BACKEND_DIR.parent
+
+
+def _load_dotenv() -> None:
+    """讀 backend/.env（簡單 KEY=VALUE 格式），不覆蓋已存在的環境變數。"""
+    env_file = BACKEND_DIR / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip('"'))
+
+
+_load_dotenv()
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+# --- Ollama models ---
+OLLAMA_URL: str = _env("OLLAMA_URL", "http://localhost:11434")
+VISION_MODEL: str = _env("VISION_MODEL", "qwen2.5vl:7b")
+CODER_MODEL: str = _env("CODER_MODEL", "qwen2.5-coder:7b")
+# 8 GB VRAM：一次只留一個 model。vision 用完立刻卸載 (keep_alive=0)，coder 留著給 repair loop。
+VISION_KEEP_ALIVE: str = _env("VISION_KEEP_ALIVE", "0")
+CODER_KEEP_ALIVE: str = _env("CODER_KEEP_ALIVE", "5m")
+LLM_TIMEOUT_S: float = float(_env("LLM_TIMEOUT_S", "300"))
+CODER_TEMPERATURE: float = float(_env("CODER_TEMPERATURE", "0.2"))
+CODER_NUM_CTX: int = int(_env("CODER_NUM_CTX", "8192"))
+VISION_NUM_CTX: int = int(_env("VISION_NUM_CTX", "4096"))
+
+# --- Simulation ---
+IVERILOG_BIN: Path = Path(_env("IVERILOG_BIN", r"C:\Code-driven\iverilog\bin"))
+SIM_TIMEOUT_S: float = float(_env("SIM_TIMEOUT_S", "20"))
+MAX_ATTEMPTS: int = int(_env("MAX_ATTEMPTS", "4"))
+
+# --- Storage ---
+RUNS_DIR: Path = Path(_env("RUNS_DIR", str(BACKEND_DIR / "runs")))
+PROMPTS_DIR: Path = BACKEND_DIR / "prompts"
+
+# --- API ---
+CORS_ORIGINS: list[str] = [
+    o.strip()
+    for o in _env("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if o.strip()
+]
+
+
+def iverilog_exe() -> str:
+    return str(IVERILOG_BIN / ("iverilog.exe" if os.name == "nt" else "iverilog"))
+
+
+def vvp_exe() -> str:
+    return str(IVERILOG_BIN / ("vvp.exe" if os.name == "nt" else "vvp"))
