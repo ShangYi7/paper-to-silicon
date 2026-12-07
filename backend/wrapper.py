@@ -182,7 +182,8 @@ def board_testbench(cycles: int, btn_events: list[dict]) -> str:
     # cycle 0 = 剛 reset 完的狀態；cycle k 的輸出 = 在 cycle k-1 套用 btn 後的那個 posedge 之後
     for c in range(1, cycles):
         val = pressed.get(c - 1, 0)
-        L.append(f"    @(negedge clk); btn = 4'b{val:04b}; @(posedge clk); #1; $display(\"C {c} %b %b %b\", led, hex0, hex1);")
+        wait_neg = "@(negedge clk); " if c > 1 else ""  # reset 剛在 negedge 釋放，第一步不要多等一個 posedge
+        L.append(f"    {wait_neg}btn = 4'b{val:04b}; @(posedge clk); #1; $display(\"C {c} %b %b %b\", led, hex0, hex1);")
     L += ["    $finish;", "  end", "endmodule"]
     return "\n".join(L) + "\n"
 

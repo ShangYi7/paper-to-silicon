@@ -190,10 +190,13 @@ def generate_testbench(spec: DesignSpec, seed: int = 1) -> tuple[str, list[str]]
         w(f'      if (errors <= 6) $display("FAIL step {i}: {ctx} ({exp_txt}), got {got_fmt}", {got_args});')
         w("    end")
 
+    # 重點：reset 釋放後我們停在 negedge 之後（clk=0），下一步要直接給輸入，
+    # 不能再等一次 negedge，否則中間會多一個「輸入全 0」的 posedge，FSM 會偷偷多走一步。
+    clk_high = False
     for i, st in enumerate(steps):
         w(f"    // step {i}: {st.label}")
         if st.kind == "reset":
-            if i > 0:
+            if clk_high:
                 w("    @(negedge clk);")
             for p in spec.inputs:
                 w(f"    {p.name} = 0;")
@@ -201,8 +204,11 @@ def generate_testbench(spec: DesignSpec, seed: int = 1) -> tuple[str, list[str]]
             w("    @(negedge clk); @(negedge clk);")
             w("    rst_n = 1'b1;")
             w("    #1;")
+            clk_high = False
         else:
-            w("    @(negedge clk);")
+            if clk_high:
+                w("    @(negedge clk);")
+            clk_high = True
             for k, v in st.env.items():
                 width = spec.input_widths()[k]
                 w(f"    {k} = {_lit(width, v)};")
