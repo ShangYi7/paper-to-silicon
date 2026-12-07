@@ -20,16 +20,19 @@ export interface RunState {
   error?: string;
   startedAt?: number;
   finishedAt?: number;
+  /** 每個 stage 事件抵達的時間，用來算各階段耗時（pipeline strip） */
+  stageLog: { stage: StageName; attempt: number; at: number }[];
 }
 
-const initial: RunState = { phase: 'idle', stageAttempt: 1, visited: [], attempts: [], warnings: [] };
+const initial: RunState = { phase: 'idle', stageAttempt: 1, visited: [], attempts: [], warnings: [], stageLog: [] };
 
 type Action =
   | { kind: 'start'; imageUrl: string; sourceLabel: string }
   | { kind: 'runId'; runId: string }
   | { kind: 'event'; event: RunEvent }
   | { kind: 'fail'; message: string }
-  | { kind: 'reset' };
+  | { kind: 'reset' }
+  | { kind: 'restore'; snapshot: RunState };
 
 function reducer(s: RunState, a: Action): RunState {
   switch (a.kind) {
@@ -41,6 +44,8 @@ function reducer(s: RunState, a: Action): RunState {
       return { ...s, phase: 'error', error: a.message, finishedAt: Date.now() };
     case 'reset':
       return initial;
+    case 'restore':
+      return a.snapshot;
     case 'event': {
       const e = a.event;
       switch (e.type) {
@@ -49,6 +54,7 @@ function reducer(s: RunState, a: Action): RunState {
             ...s,
             stage: e.stage,
             stageAttempt: e.attempt ?? s.stageAttempt,
+            stageLog: [...s.stageLog, { stage: e.stage, attempt: e.attempt ?? s.stageAttempt, at: Date.now() }],
             visited: s.visited.includes(e.stage) ? s.visited : [...s.visited, e.stage],
           };
         case 'spec':
@@ -110,5 +116,11 @@ export function useRun(client: RunClient) {
     dispatch({ kind: 'reset' });
   }, []);
 
-  return { state, start, attach, reset };
+  /** 重新打開本次 session 已完成的 run（快照） */
+  const restore = useCallback((snapshot: RunState) => {
+    unsub.current?.();
+    dispatch({ kind: 'restore', snapshot });
+  }, []);
+
+  return { state, start, attach, reset, restore };
 }

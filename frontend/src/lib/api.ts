@@ -128,3 +128,25 @@ export const mockClient: RunClient = {
 export function getClient(): RunClient {
   return isMockMode() ? mockClient : liveClient;
 }
+
+// ---------------- backend health ----------------
+export interface Health {
+  ollama: boolean;
+  iverilog: boolean;
+  vision_model: string;
+  coder_model: string;
+  vision_model_ready: boolean;
+  coder_model_ready: boolean;
+  max_attempts: number;
+}
+
+/** GET /api/health（後端額外端點，見 SPEC Backend notes）；失敗回傳 null 讓 UI 顯示「連不到」 */
+export async function fetchHealth(): Promise<Health | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    return (await res.json()) as Health;
+  } catch {
+    return null;
+  }
+}
