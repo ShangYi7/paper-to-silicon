@@ -4,3 +4,7 @@ __pycache__/
 .env
 eval/results/tmp/
 *.vcd
+backend/runs/
+eval/results/work/
+*.vvp
+graft/.cache/

@@ -1,0 +1,22 @@
+{
+  "cycles": 40,
+  "btn_events": [
+    {
+      "cycle": 5,
+      "btn": 0
+    },
+    {
+      "cycle": 15,
+      "btn": 1
+    },
+    {
+      "cycle": 25,
+      "btn": 0
+    },
+    {
+      "cycle": 30,
+      "btn": 1,
+      "duration": 3
+    }
+  ]
+}
