@@ -101,10 +101,25 @@ def generate_rtl(spec: DesignSpec) -> tuple[str, str, float]:
     return extract_verilog(reply.text), reply.text, reply.seconds
 
 
-def _hint(failure_kind: str, log: str) -> str:
+def _state_width_hint(spec: DesignSpec, code: str) -> str | None:
+    """規則式 lint：state register 太窄放不下所有 state（7B 模型很常犯，例如 5 個 state 用 2 bits）。"""
+    m = re.search(r"reg\s*(?:\[\s*(\d+)\s*:\s*0\s*\])?\s*state\b", code)
+    if not m:
+        return None
+    width = int(m.group(1)) + 1 if m.group(1) else 1
+    need = max(1, (len(spec.states) - 1).bit_length())
+    if width < need:
+        return (f"Hint: there are {len(spec.states)} states but `state` is only {width} bit(s) wide; "
+                f"it needs at least {need} bits (`reg [{need - 1}:0] state, next_state;`) and the localparams must be {need} bits too.")
+    return None
+
+
+def _hint(failure_kind: str, log: str, spec: DesignSpec | None = None, code: str = "") -> str:
     """針對常見錯誤給一句提示（純規則，不是 AI）。"""
     hints = []
     low = log.lower()
+    if spec is not None and (w := _state_width_hint(spec, code)):
+        hints.append(w)
     if failure_kind == "compile":
         if "unable to bind" in low or "not declared" in low:
             hints.append("Hint: a signal or state name is used but never declared. Declare it or use the exact port/localparam name.")
@@ -124,21 +139,31 @@ def _hint(failure_kind: str, log: str) -> str:
     return "\n".join(hints)
 
 
-def repair_rtl(spec: DesignSpec, previous_code: str, failure_kind: str, error_log: str) -> tuple[str, str, float]:
+def repair_rtl(
+    spec: DesignSpec,
+    previous_code: str,
+    failure_kind: str,
+    error_log: str,
+    repeated: bool = False,
+) -> tuple[str, str, float]:
+    """repeated=True：上一次 repair 回傳了一模一樣的 code，提高 temperature 並明講。"""
     log_lines = [l for l in error_log.splitlines() if l.strip() and not l.startswith("VCD info")]
     error_log = "\n".join(log_lines[:25])[:3000]
     user = load_prompt("repair_user.txt").format(
         failure_kind={"compile": "compile error", "sim": "testbench mismatch", "timeout": "simulation timeout"}.get(
             failure_kind, failure_kind),
         error_log=error_log or "(no output)",
-        hint=_hint(failure_kind, error_log),
+        hint=_hint(failure_kind, error_log, spec, previous_code) + (
+            "\nIMPORTANT: your last answer was IDENTICAL to this failing code. The bug is still there — "
+            "re-check every line (state register width, localparam values, next-state case, output case) "
+            "and change the code." if repeated else ""),
         previous_code=previous_code.strip(),
         **_tables(spec),
     )
     reply = chat(
         config.CODER_MODEL,
         [{"role": "system", "content": load_prompt("rtl_system.txt")}, {"role": "user", "content": user}],
-        temperature=config.CODER_TEMPERATURE,
+        temperature=0.7 if repeated else config.CODER_TEMPERATURE,
         num_ctx=config.CODER_NUM_CTX,
         keep_alive=config.CODER_KEEP_ALIVE,
     )

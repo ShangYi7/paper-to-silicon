@@ -1,4 +1,2 @@
 image,difficulty,mode,vision_ok,vision_retried,states_match,transitions_f1,spec_equiv,sim_pass,e2e_pass,attempts,failure_stage,failure_reason,vision_s,rtl_llm_s,total_s
-synthetic_01_traffic_light,easy,repair_gtspec,n/a,,,,,True,True,1,,,,85.26,85.5
-synthetic_03_seq_101,medium,repair_gtspec,n/a,,,,,True,True,1,,,,6.33,6.6
-synthetic_11_combo_lock,hard,repair_gtspec,n/a,,,,,True,True,1,,,,8.08,8.3
+synthetic_11_combo_lock,hard,repair_gtspec,n/a,,,,,True,True,2,,,,19.22,19.7

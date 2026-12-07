@@ -82,6 +82,7 @@ def run_pipeline(
 
     # ---------- 2-5. rtl + sim + repair loop ----------
     prev_code = ""
+    seen_codes: set[str] = set()
     failure_kind, error_log = "", ""
     for attempt in range(1, max_attempts + 1):
         emit({"type": "stage", "stage": "rtl" if attempt == 1 else "repair", "attempt": attempt})
@@ -91,6 +92,11 @@ def run_pipeline(
                 code, raw, secs = generate_rtl(spec)
             else:
                 code, raw, secs = repair_rtl(spec, prev_code, failure_kind, error_log)
+                if _norm(code) in seen_codes:
+                    # 模型回傳了跟之前一模一樣的 code：同一個 attempt 內再問一次（明講 + 提高 temperature）
+                    code, raw, secs2 = repair_rtl(spec, prev_code, failure_kind, error_log, repeated=True)
+                    secs += secs2
+                    summary["repeat_retries"] = summary.get("repeat_retries", 0) + 1
         except LLMError as e:
             summary["failure_stage"] = "llm"
             summary["failure_reason"] = str(e)[:500]
@@ -139,7 +145,7 @@ def run_pipeline(
             "attempt": attempt,
             "passed": res.passed,
             "failure_stage": record["failure_stage"],
-            "first_error": _first_error(compile_log if stage == "compile" else sim_log),
+            "first_error": "" if res.passed else _first_error(compile_log if stage == "compile" else sim_log),
             "llm_seconds": round(secs, 2),
         })
         summary["attempts"] = attempt
@@ -153,11 +159,17 @@ def run_pipeline(
         summary["failure_stage"] = failure_kind
         summary["failure_reason"] = _first_error(error_log)
         prev_code = code
+        seen_codes.add(_norm(code))
 
     summary["llm_seconds"] = round(summary["llm_seconds"], 2)
     emit({"type": "stage", "stage": "done", "attempt": summary["attempts"]})
     emit({"type": "done", "passed": summary["passed"], "attempts": summary["attempts"]})
     return finish()
+
+
+def _norm(code: str) -> str:
+    """比較 code 是否「一樣」時忽略空白差異。"""
+    return " ".join(code.split())
 
 
 def _first_error(log: str) -> str:
