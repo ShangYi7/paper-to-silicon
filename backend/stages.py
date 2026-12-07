@@ -24,30 +24,138 @@ def _fmt_validation(e: Exception) -> str:
     return str(e)
 
 
+_LIT_RE = re.compile(r"\d*'[sS]?[bBhHdDoO][0-9a-fA-F_]+")
+_RESET_WORDS = {"reset", "rst", "rst_n", "rstn", "clk", "clock"}
+_WORD_OPS = {"and", "or", "not", "true", "false", "else", "always", "otherwise", "default"}
+
+
+def autofix_spec_dict(d: dict) -> tuple[dict, list[str]]:
+    """規則式修正 vision 模型常見的小錯（不是 AI），回傳 (修正後 dict, 修了什麼)。
+
+    - 條件裡用到但沒宣告的 signal -> 加成 1-bit input
+    - `a=1` / `a=0` / `k=10` -> `a` / `!a` / `k == 2'b10`
+    - 用 reset/clk 當條件的箭頭、自己指向自己的箭頭 -> 刪掉（FSM 預設就會停留）
+    - transition 用到但沒列在 states 的 state -> 補上；reset_state 不合法 -> 用第一個 state
+    """
+    from .schema import sanitize_ident
+
+    fixes: list[str] = []
+    d = dict(d)
+    if not isinstance(d.get("inputs"), list):
+        d["inputs"] = []
+    if not isinstance(d.get("outputs"), list):
+        d["outputs"] = []
+    inputs = {sanitize_ident(p.get("name", "")): p for p in d["inputs"] if isinstance(p, dict)}
+    outputs = {sanitize_ident(p.get("name", "")) for p in d["outputs"] if isinstance(p, dict)}
+    states = [sanitize_ident(x).upper() for x in d.get("states") or [] if isinstance(x, str)]
+    new_trans = []
+    for t in d.get("transitions") or []:
+        if not isinstance(t, dict):
+            continue
+        t = dict(t)
+        src = sanitize_ident(t.get("from", "")).upper()
+        dst = sanitize_ident(t.get("to", "")).upper()
+        cond = str(t.get("cond", "1") if t.get("cond") is not None else "1").strip()
+
+        def eq_sub(m: re.Match) -> str:
+            name, val = m.group(1), m.group(2)
+            if len(val) == 1:
+                return name if val == "1" else f"!{name}"
+            inp = inputs.get(sanitize_ident(name))
+            if inp is not None and int(inp.get("width", 1) or 1) < len(val):
+                inp["width"] = len(val)
+            return f"({name} == {len(val)}'b{val})"
+
+        new_cond = re.sub(r"\b([A-Za-z_]\w*)\s*(?<![=!<>])=(?!=)\s*([01]+)\b", eq_sub, cond)
+        if new_cond != cond:
+            fixes.append(f"cond '{cond}' -> '{new_cond}'")
+            cond = new_cond
+        idents = {i for i in re.findall(r"[A-Za-z_]\w*", _LIT_RE.sub(" ", cond)) if i.lower() not in _WORD_OPS}
+        if {i.lower() for i in idents} & _RESET_WORDS:
+            fixes.append(f"dropped arrow {src}->{dst} labelled '{cond}' (reset/clock is not an input)")
+            continue
+        if src == dst:
+            fixes.append(f"dropped self-loop on {src} ('{cond}'); the FSM holds by default")
+            continue
+        for i in sorted(idents):
+            si = sanitize_ident(i)
+            if si not in inputs and si not in outputs and si.upper() not in states:
+                inputs[si] = {"name": si, "width": 1}
+                d["inputs"].append(inputs[si])
+                fixes.append(f"added missing input '{si}'")
+        for st in (src, dst):
+            if st and st not in states:
+                states.append(st)
+                fixes.append(f"added missing state '{st}'")
+        t["from"], t["to"], t["cond"] = src, dst, cond
+        new_trans.append(t)
+    d["transitions"] = new_trans
+    d["states"] = states
+    # input 寬度：依條件裡 `k == 2'b10` 這類比較的常數寬度撐大
+    for name, inp in inputs.items():
+        for t in new_trans:
+            for m in re.finditer(rf"\b{re.escape(name)}\s*[!=]=\s*(\d+)'", t["cond"]):
+                if int(m.group(1)) > int(inp.get("width", 1) or 1):
+                    inp["width"] = int(m.group(1))
+    rs = sanitize_ident(d.get("reset_state") or "").upper()
+    if states and rs not in states:
+        d["reset_state"] = states[0]
+        fixes.append(f"reset_state '{rs}' not a state; using {states[0]}")
+    so = d.get("state_outputs") if isinstance(d.get("state_outputs"), dict) else {}
+    for st, outs in so.items():
+        if not isinstance(outs, dict):
+            continue
+        for name, val in outs.items():
+            sn = sanitize_ident(name)
+            if sn not in outputs:
+                m = re.match(r"(\d+)'", str(val))
+                width = int(m.group(1)) if m else max(1, len(str(val))) if re.fullmatch(r"[01]+", str(val)) else 1
+                d["outputs"].append({"name": sn, "width": width})
+                outputs.add(sn)
+                fixes.append(f"added missing output '{sn}'")
+    d["state_outputs"] = {k: v for k, v in so.items() if sanitize_ident(k).upper() in states}
+    if fixes:
+        note = str(d.get("notes") or "")
+        d["notes"] = (note + " | " if note else "") + "auto-fix: " + "; ".join(fixes)
+    return d, fixes
+
+
 def vision_to_spec(image_bytes: bytes) -> tuple[DesignSpec, dict]:
-    """回傳 (spec, info)。JSON 不合法時帶著 validation error 重試一次（SPEC 要求）。"""
+    """兩步驟：(1) 先用純文字轉錄 states/arrows（讓 7B 模型先「看」再填表），(2) 轉成 JSON。
+    JSON 不合法時帶著 validation error 重試一次（SPEC 要求）。"""
     img_b64 = prepare_image(image_bytes)
-    messages = [
-        {"role": "system", "content": load_prompt("vision_system.txt")},
-        {"role": "user", "content": load_prompt("vision_user.txt"), "images": [img_b64]},
-    ]
-    info: dict = {"vision_calls": 0, "vision_seconds": 0.0, "raw": []}
+    info: dict = {"vision_calls": 0, "vision_seconds": 0.0, "raw": [], "autofixes": []}
+    system = {"role": "system", "content": load_prompt("vision_system.txt")}
+    first = {"role": "user", "content": load_prompt("vision_describe.txt"), "images": [img_b64]}
+    desc = chat(config.VISION_MODEL, [system, first], temperature=0.1, num_ctx=config.VISION_NUM_CTX,
+                keep_alive="2m", num_predict=900)
+    info["vision_calls"] += 1
+    info["vision_seconds"] += desc.seconds
+    info["description"] = desc.text
+    messages = [system, first, {"role": "assistant", "content": desc.text},
+                {"role": "user", "content": load_prompt("vision_user.txt").format(description=desc.text.strip())}]
     last_err = ""
     for attempt in range(2):
+        last = attempt == 1
         reply = chat(
             config.VISION_MODEL,
             messages,
             json_mode=True,
             temperature=0.1,
             num_ctx=config.VISION_NUM_CTX,
-            keep_alive=config.VISION_KEEP_ALIVE,
+            keep_alive=config.VISION_KEEP_ALIVE if last else "2m",
+            num_predict=1500,
         )
         info["vision_calls"] += 1
         info["vision_seconds"] += reply.seconds
         info["raw"].append(reply.text)
         try:
-            spec = DesignSpec.model_validate(extract_json(reply.text))
+            fixed, fixes = autofix_spec_dict(extract_json(reply.text))
+            spec = DesignSpec.model_validate(fixed)
             info["retried"] = attempt > 0
+            info["autofixes"] = fixes
+            if not last:
+                unload(config.VISION_MODEL)
             return spec, info
         except (ValueError, ValidationError) as e:
             last_err = _fmt_validation(e)
@@ -57,7 +165,8 @@ def vision_to_spec(image_bytes: bytes) -> tuple[DesignSpec, dict]:
                     error=last_err, previous=reply.text[:3000])},
             ]
     unload(config.VISION_MODEL)
-    raise VisionError(f"vision model returned an invalid spec twice: {last_err}", raw="\n---\n".join(info["raw"]))
+    raise VisionError(f"vision model returned an invalid spec twice: {last_err}",
+                      raw=desc.text + "\n---\n" + "\n---\n".join(info["raw"]))
 
 
 def _tables(spec: DesignSpec) -> dict[str, str]:

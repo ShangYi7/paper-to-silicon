@@ -1,2 +1,5 @@
-Read this hand-drawn finite-state-machine sketch and return its JSON specification.
-First silently list the circles (states and their outputs), then every arrow (from, to, label), then write the JSON. Return only the JSON object.
+Here is your transcription of the sketch:
+
+{description}
+
+Check it against the image once more, then convert it into the JSON specification. Use exactly the states, arrows and labels from the transcription (fix it only if the image clearly shows something different). Return only the JSON object.

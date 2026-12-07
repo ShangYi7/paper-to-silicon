@@ -83,7 +83,7 @@ def main() -> None:
     tb, _ = generate_testbench(spec)
     top, mapping = generate_top(spec)
     spec.board_map = mapping
-    out_dir = config.REPO_DIR / "shared" / "fixtures"
+    out_dir = config.REPO_DIR / "shared" / "fixtures" / "traffic_light_scripted"
     out_dir.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="p2s_fix_"))
     events: list[dict] = [

@@ -38,7 +38,7 @@ CODER_KEEP_ALIVE: str = _env("CODER_KEEP_ALIVE", "5m")
 LLM_TIMEOUT_S: float = float(_env("LLM_TIMEOUT_S", "300"))
 CODER_TEMPERATURE: float = float(_env("CODER_TEMPERATURE", "0.2"))
 CODER_NUM_CTX: int = int(_env("CODER_NUM_CTX", "8192"))
-VISION_NUM_CTX: int = int(_env("VISION_NUM_CTX", "4096"))
+VISION_NUM_CTX: int = int(_env("VISION_NUM_CTX", "8192"))
 
 # --- Simulation ---
 IVERILOG_BIN: Path = Path(_env("IVERILOG_BIN", r"C:\Code-driven\iverilog\bin"))

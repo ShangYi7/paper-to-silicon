@@ -1,0 +1,16 @@
+Look carefully at this hand-drawn finite-state-machine sketch. Do NOT write JSON yet. Write a plain-text transcription in exactly this format:
+
+STATES:
+- <NAME>: <outputs written inside the circle, e.g. z=1 or light=100, or "none">
+(one line per circle)
+
+RESET: <name of the state the reset arrow points to, or "not marked">
+
+ARROWS:
+- <FROM> -> <TO> : <label written next to the arrow, or "none">
+(one line per arrow; follow each arrow from its tail to its arrow HEAD; a label belongs to the arrow it is closest to)
+
+INPUTS: <every signal name used in arrow labels>
+OUTPUTS: <every signal name assigned inside circles, with its width = number of digits in its values>
+
+Rules: transcribe only what is drawn. Copy names exactly as written. Count the arrows: two circles may be connected by two arrows in opposite directions, each with its own label. Ignore stray pen strokes that do not connect two circles. Do not invent arrows that are not drawn.

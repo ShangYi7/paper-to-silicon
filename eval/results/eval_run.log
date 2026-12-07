@@ -1,0 +1,69 @@
+12 images, modes=['baseline', 'repair', 'repair_gtspec'], vision=qwen2.5vl:7b, coder=qwen2.5-coder:7b
+[vision] synthetic_01_traffic_light: ok=True 49.0s 
+[vision] synthetic_02_toggle: ok=True 13.8s 
+[vision] synthetic_03_seq_101: ok=True 54.7s 
+[vision] synthetic_04_mod4_counter: ok=True 15.6s 
+[vision] synthetic_05_vending: ok=False 39.4s vision model returned an invalid spec twice: spec: Value error, bad cond 'reset' on IDLE->IDLE: unknown signal 'reset'
+[vision] synthetic_06_door: ok=False 44.8s vision model returned an invalid spec twice: spec: Value error, bad cond 'close' on OPENED->CLOSING: unknown signal 'clo
+[vision] synthetic_07_edge_detect: ok=True 36.4s 
+[vision] synthetic_08_washer: ok=False 36.0s vision model returned an invalid spec twice: spec: Value error, bad cond 'done' on WASH->SPIN: unknown signal 'done'
+[vision] synthetic_09_ones_detector: ok=True 15.9s 
+[vision] synthetic_10_game_ctrl: ok=True 18.6s 
+[vision] synthetic_11_combo_lock: ok=False 49.7s vision model returned an invalid spec twice: unterminated JSON object in model output
+[vision] synthetic_12_updown_gray: ok=True 15.9s 
+[baseline] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_01_traffic_light: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_02_toggle: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_02_toggle: sim_pass=True e2e=True attempts=1  
+[repair_gtspec] synthetic_02_toggle: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_03_seq_101: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_03_seq_101: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_03_seq_101: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
+[repair_gtspec] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_05_vending: vision failed
+[repair] synthetic_05_vending: vision failed
+[repair_gtspec] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_06_door: vision failed
+[repair] synthetic_06_door: vision failed
+[repair_gtspec] synthetic_06_door: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_08_washer: vision failed
+[repair] synthetic_08_washer: vision failed
+[repair_gtspec] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_09_ones_detector: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_09_ones_detector: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_09_ones_detector: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_10_game_ctrl: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_10_game_ctrl: sim_pass=True e2e=False attempts=2 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
+[baseline] synthetic_11_combo_lock: vision failed
+[repair] synthetic_11_combo_lock: vision failed
+[repair_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=2  
+[baseline] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[repair_gtspec] synthetic_12_updown_gray: sim_pass=True e2e=True attempts=1  
+# Eval summary
+
+- Run at: 2026-12-07 23:49
+- Vision model: `qwen2.5vl:7b` ¡P Coder model: `qwen2.5-coder:7b` ¡P max attempts: 4
+- Images: 12
+
+`sim_pass` = Verilog passes the testbench generated from the *vision* spec (what the UI shows as PASS).  
+`e2e_pass` = final Verilog also passes the testbench generated from the *ground-truth* spec (actually correct).  
+`repair_gtspec` skips vision and feeds the ground-truth spec, to separate *reading* errors from *coding* errors.
+
+| mode | sim_pass | e2e_pass | avg attempts (passed) | avg total time (s) |
+|---|---|---|---|---|
+| baseline | 8/12 (67%) | 2/12 (17%) | 1.00 | 37.5 |
+| repair | 8/12 (67%) | 2/12 (17%) | 1.12 | 37.6 |
+| repair_gtspec | 12/12 (100%) | 12/12 (100%) | 1.08 | 7.7 |
+
+## Vision quality (per image)
+
+- valid spec JSON: 8/12 (67%)  (retried once on invalid JSON: 7)
+- state set matches ground truth: 7/8 (88%)

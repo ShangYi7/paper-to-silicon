@@ -49,8 +49,11 @@ def chat(
     num_ctx: int = 8192,
     keep_alive: str = "5m",
     seed: int | None = None,
+    num_predict: int | None = None,
 ) -> LLMReply:
     options: dict = {"temperature": temperature, "num_ctx": num_ctx}
+    if num_predict is not None:
+        options["num_predict"] = num_predict
     if seed is not None:
         options["seed"] = seed
     payload: dict = {
