@@ -50,4 +50,40 @@ Before: inspector 5 FAIL / 3 WARN, lint 4 FAIL / 13 WARN (`.taste-skill/before/`
 
 ## Result
 
-See the bottom of this file after the build (inspector and lint numbers, what still falls short).
+Measured on 2026-12-08 against the dev server, demo data.
+
+| Check | Before | After |
+| --- | --- | --- |
+| `inspect.mjs --app`, home | 5 FAIL / 3 WARN | 0 FAIL / 0 WARN |
+| `inspect.mjs --app`, run screen (traffic light, finished) | not measured | 0 FAIL / 1 WARN |
+| `lint.mjs --app frontend/src` | 4 FAIL / 13 WARN | 0 FAIL / 0 WARN |
+| `impeccable detect --json` (styles, App, screens, components) | not run | no findings |
+| Unit tests (`npm test`) | none | 14 pass |
+| Page-level sideways scroll at 390px | yes (waveform) | none (scrollWidth 390) |
+
+Reports and renders: `.taste-skill/after/` and `.taste-skill/after-run/` (git-ignored). Screenshots:
+`docs/screenshots/`, with `00-before-after-home.png` and `00-before-after-run.png` side by side.
+
+**What I changed after looking at the renders.** Three rounds of screenshots. Round 1: the WaveDrom
+skin lost its colours because `<use>` copies don't match ancestor-scoped selectors, so the waveform
+drew black blocks; its own `<style>` now carries theme variables. The menu button showed on desktop.
+The state diagram sat in a viewBox with a lot of empty space; it is now cropped to its content. The
+finding line printed Verilog in body type; the old and new line are now set as code, struck through and
+highlighted. Round 2: dark mode kept WaveDrom's white backing rect; on a phone the board's buttons were
+about 26px wide, so a row of 56px touch buttons now sits under the board. Round 3: SVG labels under
+11px and code lines touching the phone edge (both inspector FAILs); labels went to 11px and code wraps on
+phones. A live run also showed the sidebar reporting "Backend not reachable" while the backend was busy
+loading a model; health is now re-checked every 20 s.
+
+**What still falls short, and why I left it.**
+- `rainbow-chart` WARN on the run screen: the inspector counts hues in every SVG, and the board is a
+  `data-ui` fragment whose red LEDs, gold pads and green solder mask are its physical materials. The
+  diagram and the waveform use the one data green.
+- The home screen is calm on purpose (app-screen rules: no hero header). The striking frames for the
+  video are on the run screen: the attempt sliding in, the struck-through line and the new one landing,
+  the pipeline line moving, and the board lighting up.
+- The board's copper traces are decorative and do not follow a real netlist.
+- Concept-seed (impeccable) did not run, because the taste skill's dealt framed-sheet style already fixed
+  the direction. PRODUCT.md was inferred from SPEC and the brief, since a worker can't run the interview.
+  The finish review was done in this thread, not by a separate reviewer agent, because this task forbids
+  subagents. That makes it a self-review, not an independent one.
