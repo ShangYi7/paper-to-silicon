@@ -11,8 +11,6 @@ How to read a typical FSM sketch:
 - INPUTS are every signal name that appears in a condition. OUTPUTS are every signal name assigned inside the states.
   Width = number of binary digits in the values (e.g. "q=101" -> width 3), otherwise 1.
 
-Board pins for "board_map": inputs -> "btn[0]".."btn[3]"; outputs -> "led[i]" or "led[hi:lo]" (led[0]..led[7]) or "hex0"/"hex1". If the sketch does not say, map inputs to buttons in order and outputs to LEDs from led[0] upward.
-
 Output format: ONLY one JSON object, no markdown, with exactly these keys (the values below are type placeholders, NOT an example — take every name and value from the sketch):
 {
   "name": "<snake_case name describing the machine>",
@@ -23,7 +21,6 @@ Output format: ONLY one JSON object, no markdown, with exactly these keys (the v
   "reset_state": "<STATE_NAME>",
   "transitions": [{"from": "<STATE_NAME>", "to": "<STATE_NAME>", "cond": "<verilog condition over inputs>"}],
   "state_outputs": {"<STATE_NAME>": {"<output signal>": "<width>'b<binary digits>"}},
-  "board_map": {"<signal>": "<pin>"},
   "notes": "<what you were unsure about>"
 }
 

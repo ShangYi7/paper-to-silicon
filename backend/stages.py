@@ -239,6 +239,11 @@ def _hint(failure_kind: str, log: str, spec: DesignSpec | None = None, code: str
         if "unknown module" in low or "fsm_core" not in low and "module" in low:
             hints.append("Hint: the module must be named exactly `fsm_core`.")
     elif failure_kind == "sim":
+        m = re.search(r"after reset expected state (\w+)", log)
+        if m:
+            hints.append(f"Hint: the FIRST check (right after reset) already fails. On reset the FSM must be in state "
+                         f"{m.group(1)}: write `if (!rst_n) state <= {m.group(1)};` exactly, even if another state "
+                         f"looks more natural as the initial state.")
         if re.search(r"got [a-z_0-9]+=[01]*x", low):
             hints.append("Hint: an output is X (unknown). Every output must be assigned in every branch of the output case, and the state register must reset.")
         else:

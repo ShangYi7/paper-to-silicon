@@ -4,13 +4,14 @@ STATES:
 - <NAME>: <outputs written inside the circle, e.g. z=1 or light=100, or "none">
 (one line per circle)
 
-RESET: <name of the state the reset arrow points to, or "not marked">
+RESET: <the state that the reset arrow points to>
+(the reset arrow is a short arrow that starts in empty space, usually with the word "reset" at its tail, and ends at one circle. Write "not marked" only if there is no such arrow.)
 
 ARROWS:
 - <FROM> -> <TO> : <label written next to the arrow, or "none">
-(one line per arrow; follow each arrow from its tail to its arrow HEAD; a label belongs to the arrow it is closest to)
+(one line per drawn arrow. The end with the small triangle (arrow head) touches the TO circle; the plain end touches the FROM circle. A label belongs to the arrow it is closest to.)
 
 INPUTS: <every signal name used in arrow labels>
 OUTPUTS: <every signal name assigned inside circles, with its width = number of digits in its values>
 
-Rules: transcribe only what is drawn. Copy names exactly as written. Count the arrows: two circles may be connected by two arrows in opposite directions, each with its own label. Ignore stray pen strokes that do not connect two circles. Do not invent arrows that are not drawn.
+Rules: transcribe only what is drawn — do not guess the machine's purpose and do not connect states that have no line between them. Copy names exactly as written. Two circles may be connected by two separate curved arrows in opposite directions, each with its own label. Ignore stray pen strokes that do not connect two circles. Typically a sketch has one or two arrows leaving each circle, not an arrow to every other circle.

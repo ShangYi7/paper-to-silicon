@@ -1,37 +1,25 @@
 image,difficulty,mode,vision_ok,vision_retried,states_match,transitions_f1,spec_equiv,sim_pass,e2e_pass,attempts,failure_stage,failure_reason,vision_s,rtl_llm_s,total_s
-synthetic_01_traffic_light,easy,baseline,True,True,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,49.0,11.84,61.8
-synthetic_01_traffic_light,easy,repair,True,True,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,49.0,6.08,55.3
-synthetic_01_traffic_light,easy,repair_gtspec,n/a,,,,,True,True,1,,,,6.2,6.4
-synthetic_02_toggle,easy,baseline,True,False,True,1.0,True,True,True,1,,,13.8,5.23,19.2
-synthetic_02_toggle,easy,repair,True,False,True,1.0,True,True,True,1,,,13.8,5.42,19.4
-synthetic_02_toggle,easy,repair_gtspec,n/a,,,,,True,True,1,,,,5.18,5.4
-synthetic_03_seq_101,medium,baseline,True,True,False,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,54.7,6.0,60.9
-synthetic_03_seq_101,medium,repair,True,True,False,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,54.7,5.92,60.9
-synthetic_03_seq_101,medium,repair_gtspec,n/a,,,,,True,True,1,,,,6.32,6.6
-synthetic_04_mod4_counter,easy,baseline,True,False,True,1.0,True,True,True,1,,,15.6,6.31,22.1
-synthetic_04_mod4_counter,easy,repair,True,False,True,1.0,True,True,True,1,,,15.6,6.38,22.3
-synthetic_04_mod4_counter,easy,repair_gtspec,n/a,,,,,True,True,1,,,,6.49,6.7
-synthetic_05_vending,medium,baseline,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'reset' on IDLE->IDLE: unknown signal 'reset'",39.4,0.0,39.4
-synthetic_05_vending,medium,repair,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'reset' on IDLE->IDLE: unknown signal 'reset'",39.4,0.0,39.4
-synthetic_05_vending,medium,repair_gtspec,n/a,,,,,True,True,1,,,,5.88,6.1
-synthetic_06_door,medium,baseline,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'close' on OPENED->CLOSING: unknown signal 'close'",44.8,0.0,44.8
-synthetic_06_door,medium,repair,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'close' on OPENED->CLOSING: unknown signal 'close'",44.8,0.0,44.8
-synthetic_06_door,medium,repair_gtspec,n/a,,,,,True,True,1,,,,6.88,7.1
-synthetic_07_edge_detect,easy,baseline,True,True,True,0.333,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,36.4,6.37,43.0
-synthetic_07_edge_detect,easy,repair,True,True,True,0.333,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,36.4,6.41,43.0
-synthetic_07_edge_detect,easy,repair_gtspec,n/a,,,,,True,True,1,,,,6.19,6.4
-synthetic_08_washer,medium,baseline,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'done' on WASH->SPIN: unknown signal 'done'",36.0,0.0,36.0
-synthetic_08_washer,medium,repair,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, bad cond 'done' on WASH->SPIN: unknown signal 'done'",36.0,0.0,36.0
-synthetic_08_washer,medium,repair_gtspec,n/a,,,,,True,True,1,,,,7.05,7.3
-synthetic_09_ones_detector,medium,baseline,True,False,True,0.4,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,15.9,6.48,22.6
-synthetic_09_ones_detector,medium,repair,True,False,True,0.4,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,15.9,5.99,22.1
-synthetic_09_ones_detector,medium,repair_gtspec,n/a,,,,,True,True,1,,,,6.15,6.4
-synthetic_10_game_ctrl,hard,baseline,True,False,True,0.4,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,18.6,9.16,28.0
-synthetic_10_game_ctrl,hard,repair,True,False,True,0.4,False,True,False,2,spec_mismatch,design matches the vision spec but not the ground truth,18.6,17.2,36.2
-synthetic_10_game_ctrl,hard,repair_gtspec,n/a,,,,,True,True,1,,,,7.3,7.5
-synthetic_11_combo_lock,hard,baseline,False,True,,,,False,False,0,vision,vision model returned an invalid spec twice: unterminated JSON object in model output,49.7,0.0,49.7
-synthetic_11_combo_lock,hard,repair,False,True,,,,False,False,0,vision,vision model returned an invalid spec twice: unterminated JSON object in model output,49.7,0.0,49.7
-synthetic_11_combo_lock,hard,repair_gtspec,n/a,,,,,True,True,2,,,,18.94,19.3
-synthetic_12_updown_gray,hard,baseline,True,False,True,0.125,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,15.9,6.53,22.7
-synthetic_12_updown_gray,hard,repair,True,False,True,0.125,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,15.9,6.22,22.3
-synthetic_12_updown_gray,hard,repair_gtspec,n/a,,,,,True,True,1,,,,7.11,7.4
+synthetic_01_traffic_light,easy,baseline,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,24.2,12.71,37.8
+synthetic_01_traffic_light,easy,repair,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,24.2,6.62,31.1
+synthetic_02_toggle,easy,baseline,True,False,True,1.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,21.1,5.97,27.3
+synthetic_02_toggle,easy,repair,True,False,True,1.0,False,False,False,4,sim,"FAIL step 0: after reset expected state ON (led=1'b1), got led=0",21.1,31.52,53.1
+synthetic_03_seq_101,medium,baseline,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,29.5,8.34,38.1
+synthetic_03_seq_101,medium,repair,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,29.5,7.91,37.7
+synthetic_04_mod4_counter,easy,baseline,True,False,True,1.0,True,True,True,1,,,23.5,6.35,30.1
+synthetic_04_mod4_counter,easy,repair,True,False,True,1.0,True,True,True,1,,,23.5,6.15,29.9
+synthetic_05_vending,medium,baseline,True,False,True,0.25,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,23.4,6.26,29.9
+synthetic_05_vending,medium,repair,True,False,True,0.25,False,True,False,2,spec_mismatch,design matches the vision spec but not the ground truth,23.4,12.46,36.3
+synthetic_06_door,medium,baseline,True,True,True,0.0,False,False,False,1,sim,"FAIL step 1: in state OPENED with inputs btn_0=0, btn=1 expected next state CLOSING (motor=2'b10), got motor=00",31.5,7.74,39.4
+synthetic_06_door,medium,repair,True,True,True,0.0,False,False,False,4,sim,"FAIL step 1: in state OPENED with inputs btn_0=0, btn=1 expected next state CLOSING (motor=2'b10), got motor=01",31.5,47.25,80.1
+synthetic_07_edge_detect,easy,baseline,True,False,True,0.5,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.3,7.03,30.1
+synthetic_07_edge_detect,easy,repair,True,False,True,0.5,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.3,6.75,30.0
+synthetic_08_washer,medium,baseline,True,False,True,0.444,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,23.6,7.42,31.3
+synthetic_08_washer,medium,repair,True,False,True,0.444,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,23.6,6.67,30.6
+synthetic_09_ones_detector,medium,baseline,True,False,True,0.857,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.4,5.86,28.5
+synthetic_09_ones_detector,medium,repair,True,False,True,0.857,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.4,5.62,28.3
+synthetic_10_game_ctrl,hard,baseline,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, input and output names must be unique",38.0,0.0,38.0
+synthetic_10_game_ctrl,hard,repair,False,True,,,,False,False,0,vision,"vision model returned an invalid spec twice: spec: Value error, input and output names must be unique",38.0,0.0,38.0
+synthetic_11_combo_lock,hard,baseline,True,False,True,0.348,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,32.8,12.06,45.1
+synthetic_11_combo_lock,hard,repair,True,False,True,0.348,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,32.8,11.36,44.4
+synthetic_12_updown_gray,hard,baseline,True,False,True,0.167,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,23.9,6.46,30.6
+synthetic_12_updown_gray,hard,repair,True,False,True,0.167,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,23.9,6.24,30.4

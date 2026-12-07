@@ -139,7 +139,7 @@ def main() -> int:
     need_vision = any(m != "repair_gtspec" for m in modes)
     for img in images:
         key = f"{img.parent.name}_{img.stem}"
-        cache = WORK / key / "vision.json"
+        cache = WORK / key / f"vision_{config.VISION_MODEL.replace(':', '_').replace('/', '_')}.json"
         cache.parent.mkdir(parents=True, exist_ok=True)
         if not need_vision:
             break
@@ -151,6 +151,7 @@ def main() -> int:
         try:
             spec, info = vision_to_spec(img.read_bytes())
             rec = {"ok": True, "spec": spec.to_public(), "retried": info.get("retried", False),
+                   "autofixes": info.get("autofixes", []), "description": info.get("description", ""),
                    "seconds": round(time.perf_counter() - t0, 1), "error": ""}
         except VisionError as e:
             rec = {"ok": False, "spec": None, "retried": True, "seconds": round(time.perf_counter() - t0, 1),
