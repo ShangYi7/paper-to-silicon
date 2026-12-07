@@ -15,6 +15,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from . import board as board_sim
 from . import config, llm
+from .gpulock import gpu_lock
 from .pipeline import run_pipeline
 from .schema import DesignSpec
 from .vcd import vcd_to_wavedrom
@@ -65,7 +66,7 @@ def _run_dir(run_id: str) -> Path:
 
 def _worker(run: Run, image: bytes) -> None:
     try:
-        with _gpu_lock:
+        with _gpu_lock, gpu_lock():  # 同 process 內 + 跨 process（eval）都互斥
             run.summary = run_pipeline(run.dir, image, run.mode, run.emit)
         if run.summary and run.summary.get("attempts"):
             try:  # 預先 compile board sim，第一次按按鈕就不用等

@@ -29,7 +29,7 @@ _RESET_WORDS = {"reset", "rst", "rst_n", "rstn", "clk", "clock"}
 _WORD_OPS = {"and", "or", "not", "true", "false", "else", "always", "otherwise", "default"}
 
 
-def autofix_spec_dict(d: dict) -> tuple[dict, list[str]]:
+def autofix_spec_dict(d: dict, rename_clashes: bool = False) -> tuple[dict, list[str]]:
     """規則式修正 vision 模型常見的小錯（不是 AI），回傳 (修正後 dict, 修了什麼)。
 
     - 條件裡用到但沒宣告的 signal -> 加成 1-bit input
@@ -114,6 +114,18 @@ def autofix_spec_dict(d: dict) -> tuple[dict, list[str]]:
                 outputs.add(sn)
                 fixes.append(f"added missing output '{sn}'")
     d["state_outputs"] = {k: v for k, v in so.items() if sanitize_ident(k).upper() in states}
+    if rename_clashes:
+        # input 與 output 同名（例如按鈕 go 又有輸出 go）：output 改名成 <name>_out，條件裡的 input 名稱不動
+        in_names = {sanitize_ident(p.get("name", "")) for p in d["inputs"] if isinstance(p, dict)}
+        for o in d["outputs"]:
+            if isinstance(o, dict) and sanitize_ident(o.get("name", "")) in in_names:
+                old = sanitize_ident(o["name"])
+                new = f"{old}_out"
+                o["name"] = new
+                for st, outs in d["state_outputs"].items():
+                    if isinstance(outs, dict):
+                        d["state_outputs"][st] = {(new if sanitize_ident(k) == old else k): v for k, v in outs.items()}
+                fixes.append(f"output '{old}' clashed with input '{old}'; renamed output to '{new}'")
     if fixes:
         note = str(d.get("notes") or "")
         d["notes"] = (note + " | " if note else "") + "auto-fix: " + "; ".join(fixes)
@@ -150,7 +162,8 @@ def vision_to_spec(image_bytes: bytes) -> tuple[DesignSpec, dict]:
         info["vision_seconds"] += reply.seconds
         info["raw"].append(reply.text)
         try:
-            fixed, fixes = autofix_spec_dict(extract_json(reply.text))
+            # 第一次：只做基本修正，錯誤回饋給模型；重試那次：再加上決定性改名 (input/output 同名)
+            fixed, fixes = autofix_spec_dict(extract_json(reply.text), rename_clashes=last)
             spec = DesignSpec.model_validate(fixed)
             info["retried"] = attempt > 0
             info["autofixes"] = fixes

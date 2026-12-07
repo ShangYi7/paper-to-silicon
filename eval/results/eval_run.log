@@ -1,43 +1,43 @@
 12 images, modes=['baseline', 'repair'], vision=qwen2.5vl:7b, coder=qwen2.5-coder:7b
-[vision] synthetic_01_traffic_light: ok=True 24.2s 
-[vision] synthetic_02_toggle: ok=True 21.1s 
-[vision] synthetic_03_seq_101: ok=True 29.5s 
-[vision] synthetic_04_mod4_counter: ok=True 23.5s 
-[vision] synthetic_05_vending: ok=True 23.4s 
-[vision] synthetic_06_door: ok=True 31.5s 
-[vision] synthetic_07_edge_detect: ok=True 22.3s 
-[vision] synthetic_08_washer: ok=True 23.6s 
-[vision] synthetic_09_ones_detector: ok=True 22.4s 
-[vision] synthetic_10_game_ctrl: ok=False 38.0s vision model returned an invalid spec twice: spec: Value error, input and output names must be unique
-[vision] synthetic_11_combo_lock: ok=True 32.8s 
-[vision] synthetic_12_updown_gray: ok=True 23.9s 
+[vision] synthetic_01_traffic_light: ok=True 44.2s 
+[vision] synthetic_02_toggle: ok=True 50.0s 
+[vision] synthetic_03_seq_101: ok=True 22.8s 
+[vision] synthetic_04_mod4_counter: ok=True 18.7s 
+[vision] synthetic_05_vending: ok=True 19.0s 
+[vision] synthetic_06_door: ok=False 28.3s vision model returned an invalid spec twice: spec: Value error, input and output names must be unique
+[vision] synthetic_07_edge_detect: ok=True 19.5s 
+[vision] synthetic_08_washer: ok=True 20.3s 
+[vision] synthetic_09_ones_detector: ok=True 18.5s 
+[vision] synthetic_10_game_ctrl: ok=False 30.8s vision model returned an invalid spec twice: spec: Value error, input and output names must be unique
+[vision] synthetic_11_combo_lock: ok=True 26.0s 
+[vision] synthetic_12_updown_gray: ok=True 21.6s 
 [baseline] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[baseline] synthetic_02_toggle: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_02_toggle: sim_pass=False e2e=False attempts=4 sim FAIL step 0: after reset expected state ON (led=1'b1), got led=0
+[baseline] synthetic_02_toggle: sim_pass=False e2e=False attempts=1 sim FAIL step 0: after reset expected state ON (led=1'b1), got led=0
+[repair] synthetic_02_toggle: sim_pass=True e2e=False attempts=2 spec_mismatch design matches the vision spec but not the ground truth
 [baseline] synthetic_03_seq_101: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_03_seq_101: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [baseline] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
 [repair] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
 [baseline] synthetic_05_vending: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_05_vending: sim_pass=True e2e=False attempts=2 spec_mismatch design matches the vision spec but not the ground truth
-[baseline] synthetic_06_door: sim_pass=False e2e=False attempts=1 sim FAIL step 1: in state OPENED with inputs btn_0=0, btn=1 expected next state CLOSING (motor=2'b10), g
-[repair] synthetic_06_door: sim_pass=False e2e=False attempts=4 sim FAIL step 1: in state OPENED with inputs btn_0=0, btn=1 expected next state CLOSING (motor=2'b10), g
+[repair] synthetic_05_vending: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_06_door: vision failed
+[repair] synthetic_06_door: vision failed
 [baseline] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [baseline] synthetic_08_washer: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_08_washer: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[baseline] synthetic_09_ones_detector: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_09_ones_detector: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_09_ones_detector: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_09_ones_detector: sim_pass=True e2e=True attempts=1  
 [baseline] synthetic_10_game_ctrl: vision failed
 [repair] synthetic_10_game_ctrl: vision failed
-[baseline] synthetic_11_combo_lock: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_11_combo_lock: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 10: in state K2 with inputs key=2'b11 expected next state OPEN (unlock=1'b1, err=1'b0), go
+[repair] synthetic_11_combo_lock: sim_pass=True e2e=False attempts=2 spec_mismatch design matches the vision spec but not the ground truth
 [baseline] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 # Eval summary
 
-- Run at: 2026-12-08 00:01
+- Run at: 2026-12-08 00:26
 - Vision model: `qwen2.5vl:7b` ¡P Coder model: `qwen2.5-coder:7b` ¡P max attempts: 4
 - Images: 12
 
@@ -47,11 +47,11 @@
 
 | mode | sim_pass | e2e_pass | avg attempts (passed) | avg total time (s) |
 |---|---|---|---|---|
-| baseline | 10/12 (83%) | 1/12 (8%) | 1.00 | 33.9 |
-| repair | 9/12 (75%) | 1/12 (8%) | 1.11 | 39.2 |
+| baseline | 8/12 (67%) | 2/12 (17%) | 1.00 | 33.3 |
+| repair | 10/12 (83%) | 2/12 (17%) | 1.20 | 33.9 |
 
 ## Vision quality (per image)
 
-- valid spec JSON: 11/12 (92%)  (retried once on invalid JSON: 2)
-- state set matches ground truth: 11/11 (100%)
-- behaviourally equivalent to ground truth: 1/11 (9%)
+- valid spec JSON: 10/12 (83%)  (retried once on invalid JSON: 2)
+- state set matches ground truth: 10/10 (100%)
+- behaviourally equivalent to ground truth: 2/10 (20%)

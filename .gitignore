@@ -8,3 +8,4 @@ backend/runs/
 eval/results/work/
 *.vvp
 graft/.cache/
+backend/.gpu.lock

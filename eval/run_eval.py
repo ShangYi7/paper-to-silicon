@@ -1,7 +1,7 @@
 """Eval：每張草圖跑 baseline（1 次）與 repair（最多 4 次），輸出 results.csv + summary.md。
 
 用法（repo 根目錄，backend venv）：
-  python eval/run_eval.py                     # 全部圖片、modes = baseline,repair,repair_gtspec
+  python eval/run_eval.py                     # 全部圖片、modes = baseline,repair,baseline_gtspec,repair_gtspec
   python eval/run_eval.py --only 01,03        # 只跑名稱含這些字串的圖
   python eval/run_eval.py --modes repair      # 只跑某些 mode
   python eval/run_eval.py --fresh-vision      # 不用快取的 vision 結果
@@ -10,6 +10,7 @@ Modes：
   baseline       vision spec -> 1 次 RTL 生成，不修
   repair         vision spec -> RTL + 最多 MAX_ATTEMPTS 次 repair
   repair_gtspec  直接用 ground-truth spec（跳過 vision）-> repair；用來把「看錯圖」與「寫錯 code」分開
+  baseline_gtspec 同上但只生成 1 次（coder 單獨的 baseline）
 
 指標：
   sim_pass   RTL 通過「由 vision spec 產生的」testbench（= UI 上看到的 PASS）
@@ -32,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend import config  # noqa: E402
 from backend.expr import compile_expr, evaluate  # noqa: E402
+from backend.gpulock import gpu_lock  # noqa: E402
 from backend.llm import unload  # noqa: E402
 from backend.pipeline import run_pipeline  # noqa: E402
 from backend.schema import DesignSpec  # noqa: E402
@@ -121,9 +123,10 @@ def gt_check(design: Path, gt: DesignSpec, work: Path) -> bool:
 # ---------------- main ----------------
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--modes", default="baseline,repair,repair_gtspec")
+    ap.add_argument("--modes", default="baseline,repair,baseline_gtspec,repair_gtspec")
     ap.add_argument("--only", default="")
     ap.add_argument("--fresh-vision", action="store_true")
+    ap.add_argument("--gt-repeat", type=int, default=3, help="repeat *_gtspec modes N times (coder is sampled)")
     args = ap.parse_args()
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
 
@@ -136,7 +139,7 @@ def main() -> int:
 
     # ---- phase 1: vision（全部圖片一次做完，避免 vision/coder 模型來回載入 VRAM）----
     vision: dict[str, dict] = {}
-    need_vision = any(m != "repair_gtspec" for m in modes)
+    need_vision = any(not m.endswith("_gtspec") for m in modes)
     for img in images:
         key = f"{img.parent.name}_{img.stem}"
         cache = WORK / key / f"vision_{config.VISION_MODEL.replace(':', '_').replace('/', '_')}.json"
@@ -149,7 +152,8 @@ def main() -> int:
             continue
         t0 = time.perf_counter()
         try:
-            spec, info = vision_to_spec(img.read_bytes())
+            with gpu_lock():
+                spec, info = vision_to_spec(img.read_bytes())
             rec = {"ok": True, "spec": spec.to_public(), "retried": info.get("retried", False),
                    "autofixes": info.get("autofixes", []), "description": info.get("description", ""),
                    "seconds": round(time.perf_counter() - t0, 1), "error": ""}
@@ -171,14 +175,15 @@ def main() -> int:
         gt = load_gt(img)
         v = vision.get(key)
         vspec = DesignSpec.model_validate(v["spec"]) if v and v["ok"] else None
-        for mode in modes:
+        plan = [(m, r) for m in modes for r in range(args.gt_repeat if m.endswith("_gtspec") else 1)]
+        for mode, rep in plan:
             row = {
-                "image": key, "difficulty": difficulty(img), "mode": mode,
+                "image": key, "difficulty": difficulty(img), "mode": mode, "rep": rep,
                 "vision_ok": "", "vision_retried": "", "states_match": "", "transitions_f1": "", "spec_equiv": "",
                 "sim_pass": False, "e2e_pass": "", "attempts": 0, "failure_stage": "", "failure_reason": "",
                 "vision_s": "", "rtl_llm_s": 0.0, "total_s": 0.0,
             }
-            if mode == "repair_gtspec":
+            if mode.endswith("_gtspec"):
                 if gt is None:
                     continue
                 spec = gt
@@ -192,7 +197,7 @@ def main() -> int:
                     row["states_match"] = sorted(vspec.states) == sorted(gt.states)
                     row["transitions_f1"] = transition_f1(vspec, gt)
                     row["spec_equiv"] = spec_equivalent(vspec, gt)
-            work = WORK / key / mode
+            work = WORK / key / (mode if rep == 0 else f"{mode}_{rep}")
             if work.exists():
                 shutil.rmtree(work)
             if spec is None:
@@ -204,8 +209,9 @@ def main() -> int:
                 print(f"[{mode}] {key}: vision failed")
                 continue
             t0 = time.perf_counter()
-            summary = run_pipeline(work, None, "baseline" if mode == "baseline" else "repair",
-                                   spec_override=DesignSpec.model_validate(spec.to_public()))
+            with gpu_lock():
+                summary = run_pipeline(work, None, "baseline" if mode.startswith("baseline") else "repair",
+                                       spec_override=DesignSpec.model_validate(spec.to_public()))
             row["sim_pass"] = summary["passed"]
             row["attempts"] = summary["attempts"]
             row["rtl_llm_s"] = summary["llm_seconds"]
@@ -246,7 +252,7 @@ def write_outputs(rows: list[dict], modes: list[str]) -> None:
          f"- Images: {len({r['image'] for r in rows})}", "",
          "`sim_pass` = Verilog passes the testbench generated from the *vision* spec (what the UI shows as PASS).  ",
          "`e2e_pass` = final Verilog also passes the testbench generated from the *ground-truth* spec (actually correct).  ",
-         "`repair_gtspec` skips vision and feeds the ground-truth spec, to separate *reading* errors from *coding* errors.", "",
+         "`*_gtspec` modes skip vision and feed the ground-truth spec, to separate *reading* errors from *coding* errors (coder-only baseline vs repair).", "",
          "| mode | sim_pass | e2e_pass | avg attempts (passed) | avg total time (s) |",
          "|---|---|---|---|---|"]
     for m in modes:
