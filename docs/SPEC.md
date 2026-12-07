@@ -103,6 +103,15 @@ All changes below are **additive** — every field in the original contract abov
   FSM holds. `cond` of `"1"`, `""`, `"else"` means always. Outputs not listed in `state_outputs` are 0.
   Reset: `rst_n` active-low (tb holds it low across 2 clock edges, so sync or async both pass).
 - `spec` event: extra `"warnings": [string]` (e.g. unreachable state, shadowed transition).
+  Vision specs are **repaired, not rejected**, where a rule can do it: undeclared signals in a `cond` become
+  1-bit inputs, `a=0`/`k=10` labels become `!a`/`k == 2'b10`, arrows labelled reset/clk and self-loops are
+  dropped, missing states/outputs are added. If the spec is still invalid, the exact validation error goes back
+  to the vision model once; on that retry an output whose name clashes with an input is renamed `<name>_out`.
+  Every fix is listed in `spec.notes` after `auto-fix:`. Only if the retry is still invalid does the run end
+  with an `error` event (`stage: "vision"`).
+- Only one run uses the GPU at a time (also across processes, e.g. API server vs eval). A second `POST /api/runs`
+  waits; its SSE stream stays on `stage: vision` until the first run finishes. Typical isolated run on the
+  RTX 3060 Ti: ~45–60 s (vision ~20 s incl. model load, coder ~10 s per attempt incl. load, sim < 3 s).
   `spec.board_map` in the event is the **resolved** mapping actually used by `top.v` (auto-assigned if
   the sketch didn't say).
 - `attempt` event: extra `"failure_stage": "compile"|"sim"|"timeout"|null`, `"diff"` (unified diff of
@@ -119,6 +128,8 @@ All changes below are **additive** — every field in the original contract abov
   `"sim_ms"`. The backend pre-compiles right after a run finishes; `POST /api/runs/{id}/board/warmup` →
   `{"ready":true,"compiled":bool}` forces it (e.g. when re-opening an old run). The sim is deterministic:
   same script → same result, so the frontend can re-request a longer window with the same events.
+  Compilation is guarded by a **per-run lock**: a warmup and `/board` calls that arrive together compile
+  once (the others wait and reuse it; tested with 4 concurrent calls → 1 compile).
   A button pressed at cycle `k` is seen by the clock edge at the end of cycle `k`, so outputs change at `k+1`.
   `led[i]` bit i = LED i. `hex0/hex1` are 7-bit segment masks, active-high, bit0=a … bit6=g.
   Outputs of width ≤ 4 mapped to a hex digit go through a 0–F decoder.
