@@ -36,3 +36,81 @@
 - Coder alone (ground-truth spec, no vision): 3/3 first-try passes on traffic_light, seq_101, combo_lock.
 - Repair stage on the known-buggy fixture design (YELLOW→GREEN instead of RED): fixed in 1 call (~6 s);
   a compile error (`next_stat` typo) also fixed in 1 call.
+
+## 2026-12-08 — vision iteration, speed, final eval (backend worker)
+
+**Speed (measured, `python -m backend.scripts.timing <image>`, isolated GPU)**
+- Full run (vending sketch, qwen3-vl:8b-instruct + qwen2.5-coder:7b, passed on attempt 1): **44.8 s**.
+  Vision 22 s (model load 5.5 s, image+prompt 2.1k tokens prefill 1.5 s, describe 91 tokens, JSON 243 tokens at
+  ~32 tok/s), coder 8.8 s (load 2.8 s, 260 tokens), iverilog + wrapper check ~3 s, board pre-compile ~0.5 s.
+  Each extra repair attempt adds ~5–10 s. With qwen2.5vl:7b the same run is ~47 s (vision faster, ~70 tok/s).
+- The 10-minute vision step and the 219 s run seen in live testing overlapped with my eval and a model download
+  on the same GPU, so Ollama swapped models between processes on almost every request. Fix: `backend/gpulock.py`,
+  a cross-process file lock held for a whole API run and for each eval step. A second run now waits instead of
+  thrashing.
+- Other speed changes: auto-crop to the ink bounding box + `VISION_MAX_SIDE=896` (fewer image tokens),
+  `num_predict` caps (900 describe / 1500 JSON), `VISION_NUM_CTX` 8192 → 6144 (less CPU offload for qwen3-vl,
+  JSON step 9.5 s → 7.5 s), vision unloaded after use (`keep_alive=0`), coder kept loaded for the repair loop.
+- Board presses: compiled once per run (`backend/board.py`), then `vvp` only: ~0.5 s first call, **30–60 ms**
+  after that (2048 cycles in 57 ms). A per-run lock makes warmup + concurrent `/board` calls compile once.
+
+**Vision model choice (`eval/results/vision_compare.md`, 12 synthetic sketches, same prompts and code)**
+
+| model | valid spec | states match | behaviour equivalent | mean transition F1 | s / image |
+|---|---|---|---|---|---|
+| qwen2.5vl:3b | 11/12 | 10/12 | 0/12 | 0.37 | 16.6 |
+| qwen2.5vl:7b (SPEC default) | 12/12 | 12/12 | 2/12 | 0.64 | 20.1 |
+| **qwen3-vl:8b-instruct** (new default) | 12/12 | 12/12 | **5/12** | 0.69 | 30.0 |
+
+The 3B is only ~3.5 s faster per image and gets no sketch fully right, so it's not worth it. qwen3-vl:8b-instruct
+is ~10 s slower but more than doubles the fully-correct reads, and a run still finishes in ~45–70 s.
+`qwen3-vl:8b` (the thinking variant) ignored `think:false` in Ollama 0.40 and spent its whole token budget
+thinking, so I used the `-instruct` tag. `VISION_MODEL=qwen2.5vl:7b` in `backend/.env` switches back.
+
+**Prompt iteration (vision is the bottleneck; numbers = e2e correct / valid spec, out of 12)**
+- v1 (single JSON call with a concrete traffic-light example): 2 / 8. Copied the example into an unrelated
+  sketch (`seq_101` came back as RED/GREEN), forgot to declare inputs (`close`, `done`), used `reset` as a
+  condition, produced truncated JSON once.
+- v2 (describe-then-JSON: first a plain-text transcription of states/arrows, then JSON; placeholder schema
+  instead of a copyable example; rule-based auto-fix of the dict before validation): 1 / 11. Valid specs went
+  up, but the model used board pins (`btn[0]`) as signal names.
+- v3/v4 (removed `board_map` from the vision task, since the wrapper assigns pins anyway; explicit reset-arrow and
+  arrow-head guidance; input/output name-clash rename on retry; `none` label → unconditional): 2 / 12 with
+  qwen2.5vl:7b; states and outputs are read 12/12 correctly, arrow topology is what fails.
+- final = v4 prompts + qwen3-vl:8b-instruct: **5 / 12**.
+
+**Final eval (`eval/results/summary.md`; vision qwen3-vl:8b-instruct, coder qwen2.5-coder:7b, max 4 attempts)**
+
+| mode | sim pass (vs vision spec) | e2e correct (vs ground truth) | avg attempts (passed) |
+|---|---|---|---|
+| baseline (1 attempt) | 11/12 (92%) | 5/12 (42%) | 1.00 |
+| repair (≤4 attempts) | **12/12 (100%)** | 5/12 (42%) | 1.08 |
+| coder only, ground-truth spec, baseline (12×3 runs) | 33/36 (92%) | 33/36 (92%) | 1.00 |
+| coder only, ground-truth spec, repair (12×3 runs) | **36/36 (100%)** | 36/36 (100%) | 1.06 |
+
+By difficulty (repair): easy 3/4, medium 2/5, hard 0/3. Every repair-mode failure is `spec_mismatch`: the Verilog
+correctly implements a spec the vision model misread. The repair loop fixes every coder error it sees
+(baseline → repair: 92% → 100%, both with vision specs and with ground-truth specs).
+
+**Concrete failure cases**
+1. *Arrow direction reversed* — `01_traffic_light` (easy). Truth: RED →go→ GREEN →ped→ YELLOW → RED.
+   qwen3-vl read the cycle backwards: RED → YELLOW (unconditional), YELLOW →ped→ GREEN, GREEN →go→ RED.
+   States, outputs and labels are all right, but each arrow is followed from head to tail.
+2. *Label attached to the wrong arrow / invented arrow* — `03_seq_101` (medium, the real fixture). Truth has
+   S1 →x=0→ S10 and S10 ⇄ S101. The model added S0 →x=0→ S10 and S1 →x=0→ S0 (not drawn). The design passes
+   its own testbench and the board lights `z` after `0,1` instead of `1,0,1`. This is why the UI must show the spec.
+3. *Low contrast + rotation + no reset mark* — `12_updown_gray` (hard). Every `up=0` label was read as `up`
+   and arrows were doubled in both directions (7 arrows, 1 correct). qwen2.5vl:7b also read `up` as `wp` here,
+   and the name-clash rule had to rename an output.
+4. *Coder failure the repair loop fixes* — `11_combo_lock` with the ground-truth spec: 5 states declared in a
+   2-bit `state` register, so K2 and ALARM alias. The first repair returned byte-identical code. Fixes: a
+   rule-based lint hint ("5 states but `state` is only 2 bits wide…") and a re-ask at temperature 0.7 when the
+   code repeats. Now passes on attempt 2 in 3/3 runs.
+
+**Known issues / limits**
+- Arrow topology from a 7–8B local VL model is the weak point (42% e2e on clean synthetic sketches, 0/3 on the
+  hard ones). No real phone photos have been evaluated yet; drop them into `eval/sketches/real/` with a ground-
+  truth JSON and re-run `eval/run_eval.py`.
+- A PASS in the UI means "Verilog matches the extracted spec", not "matches the drawing". The spec + auto-fix
+  notes are in the `spec` event so the user can check them.
+- Moore FSMs only (Mealy specs are treated as Moore). At most 10 input bits in total (the testbench enumerates input vectors).
