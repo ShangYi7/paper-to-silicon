@@ -22,7 +22,11 @@ npm run dev          # http://localhost:5173, proxies /api to http://localhost:8
 - **Handy URL flags:** `?example=traffic_light` or `?example=seq_101` starts an example right away,
   `?run=<run_id>` re-opens a run the backend already finished (live mode), `?speed=4` replays the demo
   faster, `?theme=dark|light` forces a theme.
-- **Board keys:** `1`–`4` press BTN0–BTN3, `R` resets, `P` pauses the clock.
+- **Board keys:** `1` to `4` press BTN0 to BTN3, `R` resets, `P` pauses the clock. On a phone, a row of large
+  buttons sits under the board. Presses show at once from an in-browser model of the spec; the backend's
+  RTL result confirms them a moment later (see "Frontend notes" in `docs/SPEC.md`).
+- **Checks:** `npm test` runs the unit tests (diagram layout, board model, run facts), `npx tsc -b` type-checks.
 - `npm run build` type-checks and writes a static site to `frontend/dist/`.
 
-Screenshots are in `docs/screenshots/`.
+Screenshots are in `docs/screenshots/` (round-1 versions in `docs/screenshots/before/`). The design
+review behind the current UI is `docs/design-review.md`.

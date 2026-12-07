@@ -121,11 +121,33 @@ All changes below are **additive** — every field in the original contract abov
   `spec.json`, `vcd.json`, `board_request.json` + `board_response.json`, `top.v`.
   Regenerate with `python -m backend.scripts.make_fixtures` (uses real iverilog).
 
-## Frontend notes (frontend worker, 2026-12-07)
+## Frontend notes (frontend worker, updated 2026-12-08)
 
 No contract changes. The UI reads only the fields above plus the additive backend fields
-(`failure_stage`, `duration_s`, `warnings`, `stage` on `error`). It assumes the same conventions the
+(`failure_stage`, `duration_s`, `diff`, `warnings`, `stage` on `error`). It assumes the conventions the
 backend notes state: a `btn_events` press is a one-cycle pulse (or `duration` cycles), outputs change at
-`cycle + 1`, `hex0/hex1` are active-high segment masks with bit0=a … bit6=g. The board view infers the
-current state by matching the per-cycle `led`/`hex` values against `state_outputs` (only shown when the
-match is unique). It requests 128 cycles at a time and asks for more as playback nears the end (max 2048).
+`cycle + 1`, `hex0/hex1` are active-high segment masks with bit0=a … bit6=g.
+
+**How the board stays instant.** A press is drawn at once from an in-browser model of the spec
+(`frontend/src/lib/specSim.ts`; a unit test checks it reproduces `shared/fixtures/board_response.json`).
+Presses within 200 ms go out as one `POST /board` carrying the whole stimulus list, for a horizon that runs
+256 cycles past the current cycle (grown in 256-cycle steps, max 2048). Responses are cached by stimulus,
+so replaying or scrubbing never waits. When the backend answers, its values replace the model's and the
+pressed events are marked "Confirmed"; if RTL and the model disagree, the first differing cycle is shown.
+The current state is inferred by matching `led`/`hex` against `state_outputs` (model state as fallback
+only while RTL and model agree).
+
+**Backend proposal (for the backend worker).**
+1. *Compile once per run.* Done on `ShangYi7/backend-eval` in c6c1207 (board sim cached per run,
+   `POST /api/runs/{id}/board/warmup`). The frontend now calls warmup when the board opens and ignores a
+   404, so it works before and after that branch is merged. Please make sure a warmup and the first
+   `/board` call that arrive together compile only once (a per-run lock), since the frontend sends both
+   right after `done`.
+2. *Long requests stay cheap.* The frontend sends up to 2048 cycles with the full stimulus each time; the
+   current `cycles <= 5000` limit is enough. No streaming or persistent process is needed now that `vvp`
+   runs in tens of milliseconds.
+3. *Vision spec rejected instead of repaired.* A live run of the traffic-light example on 2026-12-08
+   stopped after 219 s with `vision model returned an invalid spec twice: spec: Value error, input and output
+   names must be unique`. A name clash like this could be fixed by rule (rename the output, e.g. `go` →
+   `go_out`) or fed back to the vision model with the exact error, the same way the code model gets its
+   compiler errors.
