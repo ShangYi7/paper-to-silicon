@@ -11,7 +11,7 @@ locally through Ollama; nothing is sent to a paid API.
 py -3.13 -m venv backend\.venv        # or any Python >= 3.11
 backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
 
-# 2. Ollama + models (one-time, ~10 GB download)
+# 2. Ollama + models (one-time, ~11 GB download)
 winget install --id Ollama.Ollama -e --silent --accept-package-agreements --accept-source-agreements
 ollama pull qwen3-vl:8b-instruct   # vision (default; qwen2.5vl:7b also works, less accurate)
 ollama pull qwen2.5-coder:7b
@@ -69,6 +69,8 @@ get no ground-truth metrics.
 | `sim.py` | iverilog / vvp runner |
 | `vcd.py` | VCD → WaveDrom JSON |
 | `pipeline.py` | the whole flow + repair loop, emits SSE events (shared by API and eval) |
+| `board.py` | board sim: compiled once per run (per-run lock), then `vvp` only (~30–60 ms per call) |
+| `gpulock.py` | cross-process GPU lock (API server vs eval) |
 | `app.py` | FastAPI endpoints |
 
 Run artifacts go to `backend/runs/<run_id>/` (git-ignored): `input.*`, `spec.json`, `tb.v`, `top.v`,
