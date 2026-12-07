@@ -1,9 +1,0 @@
-{
-  "lastQuery": "<task-notification>\n<task-id>b5dyov94o</task-id>\n<tool-use-id>toolu_01FtPBouzeZ3kQYgKjPTR1GD</tool-use-id>\n<output-file>C:\\Users\\ast10\\AppData\\Local\\Temp\\claude\\d8db545045fe90b7\\8b52290e-7b24-4cd5-b141-0f39d84c6034\\tasks\\b5dyov94o.output</output-file>\n<status>completed</status>\n<summary>Background command \"winget install --id Ollama.Ollama -e --silent --accept-package-agreements --accept-source-agreements &gt; /c/Users/ast10/AppData/Local/Temp/claude/d8db545045fe90b7/8b52290e-7b24-4cd5-b141-0f39d84c6034/scratchpad/ollama_install.log 2&gt;&amp;1; echo EXIT $?\" completed (exit code 0)</summary>\n</task-notification>",
-  "perAgentQuery": {},
-  "graftReads": 0,
-  "sourceReads": 0,
-  "savedTokens": 0,
-  "injectedPointers": [],
-  "nudges": 0
-}
