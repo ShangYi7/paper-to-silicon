@@ -13,8 +13,8 @@ interface Props {
 const STEPS = [
   { title: 'Read sketch', body: 'A vision model turns the photo into states, transitions and outputs.', tool: 'qwen2.5vl:7b' },
   { title: 'Write Verilog', body: 'A code model writes design.v and a self-checking testbench, tb.v.', tool: 'qwen2.5-coder:7b' },
-  { title: 'Simulate and repair', body: 'If the testbench fails, the exact error goes back to the model. Up to four attempts.', tool: 'Icarus Verilog' },
-  { title: 'Play on the board', body: 'Press buttons and watch the LEDs and the seven-segment digits follow your design.', tool: 'Virtual board' },
+  { title: 'Simulate and repair', body: 'If the testbench fails, the exact error goes back to the model. Up to four attempts.', tool: 'Icarus Verilog', plain: true },
+  { title: 'Play on the board', body: 'Press buttons and watch the LEDs and the seven-segment digits follow your design.', tool: 'Virtual board', plain: true },
 ];
 
 export function HomeScreen({ mode, onFile, onExample }: Props) {
@@ -36,7 +36,7 @@ export function HomeScreen({ mode, onFile, onExample }: Props) {
             <div className="drop-panel">
               <div className="drop-slot demo">
                 <p className="drop-title">Uploads need the live backend</p>
-                <p className="drop-sub">Demo data replays recorded runs, so it can only run the examples. Switch to Live backend in the sidebar to send your own photo.</p>
+                <p className="drop-sub">Demo data replays recorded runs, so it can only run the examples. Switch the data source to Live backend to send your own photo.</p>
               </div>
             </div>
           ) : (
@@ -84,7 +84,7 @@ export function HomeScreen({ mode, onFile, onExample }: Props) {
               <span className="step-no num">{i + 1}</span>
               <p className="step-title">{s.title}</p>
               <p className="step-body">{s.body}</p>
-              <p className="step-tool">{s.tool}</p>
+              <p className={'plain' in s ? 'step-tool plain' : 'step-tool'}>{s.tool}</p>
             </li>
           ))}
         </ol>

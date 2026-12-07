@@ -10,6 +10,8 @@ export interface RunClient {
   subscribe(runId: string, onEvent: (e: RunEvent) => void): () => void;
   board(runId: string, req: BoardRequest): Promise<BoardResponse>;
   vcd(runId: string): Promise<WaveJson>;
+  /** 讓後端先 compile 板子模擬（POST /board/warmup），第一次按鍵就不用等；失敗不影響使用 */
+  warmup(runId: string): Promise<void>;
 }
 
 export function isMockMode(): boolean {
@@ -81,6 +83,9 @@ export const liveClient: RunClient = {
   async vcd(runId) {
     return json<WaveJson>(await fetch(`${API_BASE}/api/runs/${runId}/vcd`));
   },
+  async warmup(runId) {
+    await json<{ ready: boolean }>(await fetch(`${API_BASE}/api/runs/${runId}/board/warmup`, { method: 'POST' }));
+  },
 };
 
 // ---------------- mock ----------------
@@ -123,6 +128,7 @@ export const mockClient: RunClient = {
     await sleep(150);
     return mockExample(runId).wave;
   },
+  async warmup() {},
 };
 
 export function getClient(): RunClient {
@@ -143,7 +149,7 @@ export interface Health {
 /** GET /api/health（後端額外端點，見 SPEC Backend notes）；失敗回傳 null 讓 UI 顯示「連不到」 */
 export async function fetchHealth(): Promise<Health | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     return (await res.json()) as Health;
   } catch {

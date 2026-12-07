@@ -112,6 +112,13 @@ export function useBoardSim({ client, runId, spec, enabled }: { client: RunClien
     [client, runId],
   );
 
+  // 一開板子就請後端先 compile（後端有快取），之後每次請求只跑 vvp。
+  // warmup 失敗只記在 console：板子仍可用 spec 模型，真正的請求錯誤會顯示在狀態列。
+  useEffect(() => {
+    if (!enabled) return;
+    client.warmup(runId).catch((e: unknown) => console.warn('board warmup failed', e));
+  }, [enabled, client, runId]);
+
   // events / horizon 改變後 BATCH_MS 才送出，連按幾下只發一次
   useEffect(() => {
     if (!enabled) return;

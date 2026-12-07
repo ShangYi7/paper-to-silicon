@@ -81,10 +81,14 @@ export default function App() {
 
   useEffect(() => {
     if (client.mode !== 'live') return;
+    // 每 20 秒重新檢查：後端載入模型時可能暫時回不了，之後會恢復
     let live = true;
-    fetchHealth().then((h) => live && setHealth(h));
+    const check = () => fetchHealth().then((h) => live && setHealth(h));
+    check();
+    const id = window.setInterval(check, 20000);
     return () => {
       live = false;
+      window.clearInterval(id);
     };
   }, [client.mode]);
 
