@@ -80,14 +80,27 @@ export function useRun(client: RunClient) {
         dispatch({ kind: 'runId', runId });
         unsub.current = client.subscribe(runId, (event) => dispatch({ kind: 'event', event }));
       } catch (err) {
+        const msg = String(err instanceof Error ? err.message : err);
+        // fetch 失敗或 dev proxy 連不到後端（回 5xx 且沒有內容）都當作「後端沒開」
+        const unreachable = /fetch|NetworkError|Failed/.test(msg) || /^50[0234] [^:]*$/.test(msg);
         dispatch({
           kind: 'fail',
-          message:
-            err instanceof Error && /fetch|NetworkError|Failed/.test(err.message)
-              ? 'Could not reach the backend at /api. Start it, or switch to demo data.'
-              : String(err instanceof Error ? err.message : err),
+          message: unreachable
+            ? `Could not reach the backend (${msg}). Start it with "uvicorn backend.app:app --port 8000", or switch to demo data.`
+            : msg,
         });
       }
+    },
+    [client],
+  );
+
+  /** 接上一個已存在的 run（後端會從磁碟重播事件），用於 ?run=<id> */
+  const attach = useCallback(
+    (runId: string, imageUrl: string, label: string) => {
+      unsub.current?.();
+      dispatch({ kind: 'start', imageUrl, sourceLabel: label });
+      dispatch({ kind: 'runId', runId });
+      unsub.current = client.subscribe(runId, (event) => dispatch({ kind: 'event', event }));
     },
     [client],
   );
@@ -97,5 +110,5 @@ export function useRun(client: RunClient) {
     dispatch({ kind: 'reset' });
   }, []);
 
-  return { state, start, reset };
+  return { state, start, attach, reset };
 }

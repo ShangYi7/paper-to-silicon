@@ -31,7 +31,7 @@ function useElapsed(start?: number, end?: number) {
 
 export default function App() {
   const client = useMemo(() => getClient(), []);
-  const { state: run, start, reset } = useRun(client);
+  const { state: run, start, attach, reset } = useRun(client);
   const [wave, setWave] = useState<WaveJson>();
   const [waveErr, setWaveErr] = useState<string>();
   const [boardState, setBoardState] = useState<string>();
@@ -43,11 +43,16 @@ export default function App() {
   );
   const runFile = useCallback((file: File) => start({ file, imageUrl: URL.createObjectURL(file), label: file.name }), [start]);
 
-  // ?example=traffic_light 直接開跑（拍影片時方便）
+  // ?example=traffic_light 直接開跑；?run=<id> 重開後端已存在的 run（拍影片時方便）
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('example') as ExampleId | null;
-    if (id && id in EXAMPLES) runExample(id);
-  }, [runExample]);
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('example') as ExampleId | null;
+    const existing = q.get('run');
+    if (existing && client.mode === 'live') {
+      const ex = id && id in EXAMPLES ? EXAMPLES[id] : undefined;
+      attach(existing, ex?.image ?? '/examples/traffic_light.png', ex?.title ?? `Run ${existing}`);
+    } else if (id && id in EXAMPLES) runExample(id);
+  }, [runExample, attach, client.mode]);
 
   useEffect(() => {
     setWave(undefined);

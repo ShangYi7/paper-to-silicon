@@ -120,3 +120,12 @@ All changes below are **additive** — every field in the original contract abov
 - Fixtures: `shared/fixtures/events.json` (array of events), `events.sse` (same, raw SSE),
   `spec.json`, `vcd.json`, `board_request.json` + `board_response.json`, `top.v`.
   Regenerate with `python -m backend.scripts.make_fixtures` (uses real iverilog).
+
+## Frontend notes (frontend worker, 2026-12-07)
+
+No contract changes. The UI reads only the fields above plus the additive backend fields
+(`failure_stage`, `duration_s`, `warnings`, `stage` on `error`). It assumes the same conventions the
+backend notes state: a `btn_events` press is a one-cycle pulse (or `duration` cycles), outputs change at
+`cycle + 1`, `hex0/hex1` are active-high segment masks with bit0=a … bit6=g. The board view infers the
+current state by matching the per-cycle `led`/`hex` values against `state_outputs` (only shown when the
+match is unique). It requests 128 cycles at a time and asks for more as playback nears the end (max 2048).
