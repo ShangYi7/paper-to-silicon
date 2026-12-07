@@ -1,0 +1,62 @@
+{
+  "name": "vending",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "coin",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "vend",
+      "width": 1
+    }
+  ],
+  "states": [
+    "IDLE",
+    "FIVE",
+    "TEN",
+    "VEND"
+  ],
+  "reset_state": "IDLE",
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "FIVE",
+      "cond": "coin"
+    },
+    {
+      "from": "FIVE",
+      "to": "TEN",
+      "cond": "coin"
+    },
+    {
+      "from": "TEN",
+      "to": "VEND",
+      "cond": "coin"
+    },
+    {
+      "from": "VEND",
+      "to": "IDLE",
+      "cond": "1"
+    }
+  ],
+  "state_outputs": {
+    "IDLE": {
+      "vend": "1'b0"
+    },
+    "FIVE": {
+      "vend": "1'b0"
+    },
+    "TEN": {
+      "vend": "1'b0"
+    },
+    "VEND": {
+      "vend": "1'b1"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "medium"
+}

@@ -1,0 +1,82 @@
+{
+  "name": "updown_gray",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "up",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "g",
+      "width": 2
+    }
+  ],
+  "states": [
+    "G0",
+    "G1",
+    "G3",
+    "G2"
+  ],
+  "reset_state": "G0",
+  "transitions": [
+    {
+      "from": "G0",
+      "to": "G1",
+      "cond": "up"
+    },
+    {
+      "from": "G1",
+      "to": "G3",
+      "cond": "up"
+    },
+    {
+      "from": "G3",
+      "to": "G2",
+      "cond": "up"
+    },
+    {
+      "from": "G2",
+      "to": "G0",
+      "cond": "up"
+    },
+    {
+      "from": "G0",
+      "to": "G2",
+      "cond": "!up"
+    },
+    {
+      "from": "G2",
+      "to": "G3",
+      "cond": "!up"
+    },
+    {
+      "from": "G3",
+      "to": "G1",
+      "cond": "!up"
+    },
+    {
+      "from": "G1",
+      "to": "G0",
+      "cond": "!up"
+    }
+  ],
+  "state_outputs": {
+    "G0": {
+      "g": "2'b00"
+    },
+    "G1": {
+      "g": "2'b01"
+    },
+    "G3": {
+      "g": "2'b11"
+    },
+    "G2": {
+      "g": "2'b10"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "hard"
+}

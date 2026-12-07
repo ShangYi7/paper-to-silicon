@@ -1,0 +1,89 @@
+{
+  "name": "game_ctrl",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "start",
+      "width": 1
+    },
+    {
+      "name": "pause",
+      "width": 1
+    },
+    {
+      "name": "hit",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "mode",
+      "width": 3
+    }
+  ],
+  "states": [
+    "IDLE",
+    "PLAY",
+    "PAUSE",
+    "OVER",
+    "WIN"
+  ],
+  "reset_state": "IDLE",
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "PLAY",
+      "cond": "start"
+    },
+    {
+      "from": "PLAY",
+      "to": "PAUSE",
+      "cond": "pause"
+    },
+    {
+      "from": "PAUSE",
+      "to": "PLAY",
+      "cond": "start"
+    },
+    {
+      "from": "PLAY",
+      "to": "OVER",
+      "cond": "hit"
+    },
+    {
+      "from": "PLAY",
+      "to": "WIN",
+      "cond": "start && !hit"
+    },
+    {
+      "from": "OVER",
+      "to": "IDLE",
+      "cond": "start"
+    },
+    {
+      "from": "WIN",
+      "to": "IDLE",
+      "cond": "start"
+    }
+  ],
+  "state_outputs": {
+    "IDLE": {
+      "mode": "3'b000"
+    },
+    "PLAY": {
+      "mode": "3'b001"
+    },
+    "PAUSE": {
+      "mode": "3'b010"
+    },
+    "OVER": {
+      "mode": "3'b100"
+    },
+    "WIN": {
+      "mode": "3'b111"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "hard"
+}

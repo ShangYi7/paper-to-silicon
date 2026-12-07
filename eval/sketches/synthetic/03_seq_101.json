@@ -1,0 +1,72 @@
+{
+  "name": "seq_101",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "x",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "z",
+      "width": 1
+    }
+  ],
+  "states": [
+    "S0",
+    "S1",
+    "S10",
+    "S101"
+  ],
+  "reset_state": "S0",
+  "transitions": [
+    {
+      "from": "S0",
+      "to": "S1",
+      "cond": "x"
+    },
+    {
+      "from": "S1",
+      "to": "S10",
+      "cond": "!x"
+    },
+    {
+      "from": "S10",
+      "to": "S101",
+      "cond": "x"
+    },
+    {
+      "from": "S10",
+      "to": "S0",
+      "cond": "!x"
+    },
+    {
+      "from": "S101",
+      "to": "S1",
+      "cond": "x"
+    },
+    {
+      "from": "S101",
+      "to": "S10",
+      "cond": "!x"
+    }
+  ],
+  "state_outputs": {
+    "S0": {
+      "z": "1'b0"
+    },
+    "S1": {
+      "z": "1'b0"
+    },
+    "S10": {
+      "z": "1'b0"
+    },
+    "S101": {
+      "z": "1'b1"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "medium"
+}

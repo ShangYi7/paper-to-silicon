@@ -1,0 +1,58 @@
+{
+  "name": "edge_detect",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "btn",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pulse",
+      "width": 1
+    }
+  ],
+  "states": [
+    "IDLE",
+    "EDGE",
+    "HOLD"
+  ],
+  "reset_state": "IDLE",
+  "transitions": [
+    {
+      "from": "IDLE",
+      "to": "EDGE",
+      "cond": "btn"
+    },
+    {
+      "from": "EDGE",
+      "to": "HOLD",
+      "cond": "btn"
+    },
+    {
+      "from": "EDGE",
+      "to": "IDLE",
+      "cond": "!btn"
+    },
+    {
+      "from": "HOLD",
+      "to": "IDLE",
+      "cond": "!btn"
+    }
+  ],
+  "state_outputs": {
+    "IDLE": {
+      "pulse": "1'b0"
+    },
+    "EDGE": {
+      "pulse": "1'b1"
+    },
+    "HOLD": {
+      "pulse": "1'b0"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "easy"
+}

@@ -1,0 +1,58 @@
+{
+  "name": "ones_detector",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "x",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "y",
+      "width": 1
+    }
+  ],
+  "states": [
+    "A",
+    "B",
+    "C"
+  ],
+  "reset_state": "A",
+  "transitions": [
+    {
+      "from": "A",
+      "to": "B",
+      "cond": "x"
+    },
+    {
+      "from": "B",
+      "to": "C",
+      "cond": "x"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "cond": "!x"
+    },
+    {
+      "from": "C",
+      "to": "A",
+      "cond": "!x"
+    }
+  ],
+  "state_outputs": {
+    "A": {
+      "y": "1'b0"
+    },
+    "B": {
+      "y": "1'b0"
+    },
+    "C": {
+      "y": "1'b1"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "medium"
+}

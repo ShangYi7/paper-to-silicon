@@ -1,0 +1,62 @@
+{
+  "name": "mod4_counter",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "en",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "count",
+      "width": 2
+    }
+  ],
+  "states": [
+    "C0",
+    "C1",
+    "C2",
+    "C3"
+  ],
+  "reset_state": "C0",
+  "transitions": [
+    {
+      "from": "C0",
+      "to": "C1",
+      "cond": "en"
+    },
+    {
+      "from": "C1",
+      "to": "C2",
+      "cond": "en"
+    },
+    {
+      "from": "C2",
+      "to": "C3",
+      "cond": "en"
+    },
+    {
+      "from": "C3",
+      "to": "C0",
+      "cond": "en"
+    }
+  ],
+  "state_outputs": {
+    "C0": {
+      "count": "2'b00"
+    },
+    "C1": {
+      "count": "2'b01"
+    },
+    "C2": {
+      "count": "2'b10"
+    },
+    "C3": {
+      "count": "2'b11"
+    }
+  },
+  "board_map": {},
+  "notes": "",
+  "_difficulty": "easy"
+}
