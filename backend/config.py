@@ -30,7 +30,7 @@ def _env(name: str, default: str) -> str:
 
 # --- Ollama models ---
 OLLAMA_URL: str = _env("OLLAMA_URL", "http://localhost:11434")
-VISION_MODEL: str = _env("VISION_MODEL", "qwen2.5vl:7b")
+VISION_MODEL: str = _env("VISION_MODEL", "qwen3-vl:8b-instruct")
 CODER_MODEL: str = _env("CODER_MODEL", "qwen2.5-coder:7b")
 # 8 GB VRAM：一次只留一個 model。vision 用完立刻卸載 (keep_alive=0)，coder 留著給 repair loop。
 VISION_KEEP_ALIVE: str = _env("VISION_KEEP_ALIVE", "0")
@@ -38,7 +38,7 @@ CODER_KEEP_ALIVE: str = _env("CODER_KEEP_ALIVE", "5m")
 LLM_TIMEOUT_S: float = float(_env("LLM_TIMEOUT_S", "300"))
 CODER_TEMPERATURE: float = float(_env("CODER_TEMPERATURE", "0.2"))
 CODER_NUM_CTX: int = int(_env("CODER_NUM_CTX", "8192"))
-VISION_NUM_CTX: int = int(_env("VISION_NUM_CTX", "8192"))
+VISION_NUM_CTX: int = int(_env("VISION_NUM_CTX", "6144"))
 VISION_MAX_SIDE: int = int(_env("VISION_MAX_SIDE", "896"))
 DISABLE_THINKING: bool = _env("DISABLE_THINKING", "1") == "1"
 

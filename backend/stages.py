@@ -27,6 +27,7 @@ def _fmt_validation(e: Exception) -> str:
 _LIT_RE = re.compile(r"\d*'[sS]?[bBhHdDoO][0-9a-fA-F_]+")
 _RESET_WORDS = {"reset", "rst", "rst_n", "rstn", "clk", "clock"}
 _WORD_OPS = {"and", "or", "not", "true", "false", "else", "always", "otherwise", "default"}
+_NO_LABEL = {"none", "no label", "nolabel", "n/a", "na", "null", "empty", "unlabeled", "unlabelled", "no condition", ""}
 
 
 def autofix_spec_dict(d: dict, rename_clashes: bool = False) -> tuple[dict, list[str]]:
@@ -56,6 +57,8 @@ def autofix_spec_dict(d: dict, rename_clashes: bool = False) -> tuple[dict, list
         src = sanitize_ident(t.get("from", "")).upper()
         dst = sanitize_ident(t.get("to", "")).upper()
         cond = str(t.get("cond", "1") if t.get("cond") is not None else "1").strip()
+        if cond.lower().strip(" .()") in _NO_LABEL:  # 轉錄時寫「沒有 label」-> 無條件
+            cond = "1"
 
         def eq_sub(m: re.Match) -> str:
             name, val = m.group(1), m.group(2)

@@ -13,7 +13,7 @@ backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
 
 # 2. Ollama + models (one-time, ~10 GB download)
 winget install --id Ollama.Ollama -e --silent --accept-package-agreements --accept-source-agreements
-ollama pull qwen2.5vl:7b
+ollama pull qwen3-vl:8b-instruct   # vision (default; qwen2.5vl:7b also works, less accurate)
 ollama pull qwen2.5-coder:7b
 # Ollama runs as a tray app on http://localhost:11434 (or start it with `ollama serve`)
 
