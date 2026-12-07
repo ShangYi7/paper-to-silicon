@@ -10,11 +10,18 @@ hljs.registerLanguage('verilog', verilog);
 type Tab = 'diff' | 'code' | 'log' | 'testbench';
 
 /** 從 log 中抓出最重要的一行，當作卡片摘要 */
-function headline(a: AttemptEvent): { kind: 'compile' | 'sim' | 'pass'; text: string } {
-  if (a.passed) return { kind: 'pass', text: 'Testbench printed PASS.' };
+function headline(a: AttemptEvent): { kind: 'compile' | 'sim' | 'timeout' | 'pass'; text: string } {
+  if (a.passed) {
+    const pass = a.sim_log.split('\n').find((l) => /PASS/.test(l));
+    return { kind: 'pass', text: pass ? `Testbench printed “${pass.trim()}”.` : 'Testbench printed PASS.' };
+  }
+  if (a.failure_stage === 'timeout') return { kind: 'timeout', text: 'Simulation ran past the time limit.' };
   const compileLines = a.compile_log.split('\n').filter((l) => /error|syntax/i.test(l));
-  if (compileLines.length) return { kind: 'compile', text: compileLines[0].trim() };
-  const fail = a.sim_log.split('\n').find((l) => /FAIL/.test(l));
+  if (compileLines.length || a.failure_stage === 'compile')
+    return { kind: 'compile', text: (compileLines[0] ?? a.compile_log.split('\n')[0] ?? 'Compile failed').trim() };
+  const simLines = a.sim_log.split('\n');
+  // 後端會印「FAIL 13 of 31 checks mismatched」這種總結行，優先用它
+  const fail = simLines.find((l) => /FAIL \d+ of \d+/.test(l)) ?? simLines.find((l) => /FAIL/.test(l));
   return { kind: 'sim', text: (fail ?? a.sim_log.split('\n').filter(Boolean).pop() ?? 'Testbench did not print PASS.').trim() };
 }
 
@@ -111,9 +118,10 @@ function AttemptCard({ a, prev, open, onToggle, isFinal }: { a: AttemptEvent; pr
         <button className="attempt-head" onClick={onToggle} aria-expanded={open}>
           <span className="attempt-no">Attempt {a.attempt}</span>
           <span className={`badge ${a.passed ? 'badge-pass' : 'badge-fail'}`}>
-            {a.passed ? 'Pass' : h.kind === 'compile' ? "Didn't compile" : 'Test failed'}
+            {a.passed ? 'Pass' : h.kind === 'compile' ? "Didn't compile" : h.kind === 'timeout' ? 'Timed out' : 'Test failed'}
           </span>
           <span className="attempt-headline">{h.text}</span>
+          {a.duration_s !== undefined && <span className="attempt-time">{a.duration_s.toFixed(1)} s</span>}
           <span className="chev" aria-hidden />
         </button>
         {!a.passed && !isFinal && <p className="margin-note">sent this error back to the model…</p>}

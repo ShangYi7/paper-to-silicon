@@ -104,7 +104,8 @@ export function parsePin(pin: string): { bus: string; lo: number; hi: number } {
 export function simulateSpec(spec: DesignSpec, req: BoardRequest): BoardResponse & { state: string[] } {
   const res = { cycles: req.cycles, led: [] as number[], hex0: [] as number[], hex1: [] as number[], state: [] as string[] };
   const pressed = new Map<number, number>();
-  for (const e of req.btn_events) pressed.set(e.cycle, (pressed.get(e.cycle) ?? 0) | (1 << e.btn));
+  for (const e of req.btn_events)
+    for (let k = 0; k < (e.duration ?? 1); k++) pressed.set(e.cycle + k, (pressed.get(e.cycle + k) ?? 0) | (1 << e.btn));
 
   let state = spec.reset_state;
   for (let cyc = 0; cyc < req.cycles; cyc++) {

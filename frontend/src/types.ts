@@ -28,7 +28,7 @@ export type StageName = 'vision' | 'rtl' | 'sim' | 'repair' | 'done';
 
 export type RunEvent =
   | { type: 'stage'; stage: StageName; attempt?: number }
-  | { type: 'spec'; spec: DesignSpec }
+  | { type: 'spec'; spec: DesignSpec; warnings?: string[] }
   | {
       type: 'attempt';
       attempt: number;
@@ -37,15 +37,21 @@ export type RunEvent =
       compile_log: string;
       sim_log: string;
       passed: boolean;
+      // 後端額外欄位（additive，見 SPEC「Backend notes」）
+      failure_stage?: 'compile' | 'sim' | 'timeout' | null;
+      diff?: string;
+      duration_s?: number;
     }
-  | { type: 'done'; passed: boolean; attempts: number }
-  | { type: 'error'; message: string };
+  | { type: 'done'; passed: boolean; attempts: number; run_id?: string }
+  | { type: 'error'; message: string; stage?: StageName };
 
 export type AttemptEvent = Extract<RunEvent, { type: 'attempt' }>;
 
 export interface BtnEvent {
   cycle: number;
   btn: number;
+  /** 按住幾個 cycle，預設 1 */
+  duration?: number;
 }
 
 export interface BoardRequest {

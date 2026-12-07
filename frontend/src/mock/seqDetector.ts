@@ -1,4 +1,4 @@
-// Mock fixture：「101」序列偵測器，兩次嘗試（overlap 處理錯誤 → PASS）
+// Mock fixture（手寫，非真實錄製）：「101」序列偵測器，三次嘗試（compile error → overlap 錯誤 → PASS）
 import type { DesignSpec, RunEvent, WaveJson } from '../types';
 
 export const seqSpec: DesignSpec = {
@@ -88,35 +88,57 @@ const base = `module fsm_core(
 endmodule
 `;
 
+// attempt 1：把 hit 宣告成 reg 又用 assign 驅動 → compile error
+const broken = base.replace('output wire       hit,', 'output reg        hit,');
+
 const fixed = base.replace('FOUND: next = din ? GOT1  : IDLE;', 'FOUND: next = din ? GOT1  : GOT10;');
 
 export const seqEvents: RunEvent[] = [
-  { type: 'stage', stage: 'vision', attempt: 1 },
+  { type: 'stage', stage: 'vision', attempt: 0 },
   { type: 'spec', spec: seqSpec },
   { type: 'stage', stage: 'rtl', attempt: 1 },
   { type: 'stage', stage: 'sim', attempt: 1 },
   {
     type: 'attempt',
     attempt: 1,
-    verilog: base,
+    verilog: broken,
     testbench,
-    compile_log: '',
-    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nFAIL bit 7: hit=0 expected=1\ntb.v:27: $finish called at 112000 (1ps)',
+    compile_log:
+      'design.v:23: error: reg hit; cannot be driven by primitives or continuous assignment.\ndesign.v:23: error: Output port expression must support continuous assignment.\n2 error(s) during elaboration.',
+    sim_log: '',
     passed: false,
+    failure_stage: 'compile',
+    diff: '',
+    duration_s: 5.2,
   },
   { type: 'stage', stage: 'repair', attempt: 2 },
   { type: 'stage', stage: 'sim', attempt: 2 },
   {
     type: 'attempt',
     attempt: 2,
+    verilog: base,
+    testbench,
+    compile_log: '',
+    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nFAIL bit 7: hit=0 expected=1\ntb.v:27: $finish called at 112000 (1ps)',
+    passed: false,
+    failure_stage: 'sim',
+    duration_s: 4.6,
+  },
+  { type: 'stage', stage: 'repair', attempt: 3 },
+  { type: 'stage', stage: 'sim', attempt: 3 },
+  {
+    type: 'attempt',
+    attempt: 3,
     verilog: fixed,
     testbench,
     compile_log: '',
     sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nPASS\ntb.v:27: $finish called at 112000 (1ps)',
     passed: true,
+    failure_stage: null,
+    duration_s: 3.9,
   },
-  { type: 'stage', stage: 'done', attempt: 2 },
-  { type: 'done', passed: true, attempts: 2 },
+  { type: 'stage', stage: 'done', attempt: 3 },
+  { type: 'done', passed: true, attempts: 3 },
 ];
 
 export const seqWave: WaveJson = {

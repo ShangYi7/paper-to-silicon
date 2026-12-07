@@ -891,7 +891,7 @@ code {
 .attempt-head {
   width: 100%;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -930,6 +930,11 @@ code {
 .attempt.fail .attempt-headline {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--red-pen) 55%, transparent);
+}
+.attempt-time {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 .chev {
   width: 9px;
@@ -1544,4 +1549,9 @@ code {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.margin-note.warn {
+  color: var(--copper);
+  margin-top: 6px;
 }

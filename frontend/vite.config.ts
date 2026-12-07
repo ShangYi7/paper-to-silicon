@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // 允許 import ../shared/fixtures
+    fs: { allow: ['..'] },
     proxy: {
       '/api': { target: process.env.VITE_API_TARGET ?? 'http://localhost:8000', changeOrigin: true },
     },

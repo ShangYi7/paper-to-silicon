@@ -14,6 +14,7 @@ export interface RunState {
   /** 已經走過的 stage（用來點亮 pipeline rail） */
   visited: StageName[];
   spec?: DesignSpec;
+  warnings: string[];
   attempts: AttemptEvent[];
   passed?: boolean;
   error?: string;
@@ -21,7 +22,7 @@ export interface RunState {
   finishedAt?: number;
 }
 
-const initial: RunState = { phase: 'idle', stageAttempt: 1, visited: [], attempts: [] };
+const initial: RunState = { phase: 'idle', stageAttempt: 1, visited: [], attempts: [], warnings: [] };
 
 type Action =
   | { kind: 'start'; imageUrl: string; sourceLabel: string }
@@ -51,13 +52,13 @@ function reducer(s: RunState, a: Action): RunState {
             visited: s.visited.includes(e.stage) ? s.visited : [...s.visited, e.stage],
           };
         case 'spec':
-          return { ...s, spec: e.spec };
+          return { ...s, spec: e.spec, warnings: e.warnings ?? [] };
         case 'attempt':
           return { ...s, attempts: [...s.attempts.filter((x) => x.attempt !== e.attempt), e] };
         case 'done':
           return { ...s, phase: 'done', stage: 'done', passed: e.passed, finishedAt: Date.now(), visited: [...new Set([...s.visited, 'done' as const])] };
         case 'error':
-          return { ...s, phase: 'error', error: e.message, finishedAt: Date.now() };
+          return { ...s, phase: 'error', error: e.message, stage: e.stage ?? s.stage, finishedAt: Date.now() };
       }
     }
   }

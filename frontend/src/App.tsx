@@ -174,7 +174,7 @@ export default function App() {
                 {run.spec ? (
                   <>
                     <StateDiagram spec={run.spec} active={boardState} />
-                    <SpecFacts spec={run.spec} />
+                    <SpecFacts spec={run.spec} warnings={run.warnings} />
                   </>
                 ) : (
                   <div className="reading">
@@ -229,7 +229,7 @@ export default function App() {
   );
 }
 
-function SpecFacts({ spec }: { spec: import('./types').DesignSpec }) {
+function SpecFacts({ spec, warnings }: { spec: import('./types').DesignSpec; warnings: string[] }) {
   return (
     <div className="facts">
       <dl>
@@ -259,6 +259,11 @@ function SpecFacts({ spec }: { spec: import('./types').DesignSpec }) {
         </div>
       </dl>
       {spec.notes && <p className="margin-note">AI's note: {spec.notes}</p>}
+      {warnings.map((w) => (
+        <p key={w} className="margin-note warn">
+          Checker: {w}
+        </p>
+      ))}
     </div>
   );
 }
