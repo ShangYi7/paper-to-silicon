@@ -1,16 +1,16 @@
-12 images, modes=['baseline', 'repair', 'baseline_gtspec', 'repair_gtspec'], vision=qwen2.5vl:7b, coder=qwen2.5-coder:7b
-[vision] synthetic_01_traffic_light: ok=True 22.0s 
-[vision] synthetic_02_toggle: ok=True 16.3s 
-[vision] synthetic_03_seq_101: ok=True 20.8s 
-[vision] synthetic_04_mod4_counter: ok=True 18.4s 
-[vision] synthetic_05_vending: ok=True 18.7s 
-[vision] synthetic_06_door: ok=True 20.4s 
-[vision] synthetic_07_edge_detect: ok=True 19.1s 
-[vision] synthetic_08_washer: ok=True 20.2s 
-[vision] synthetic_09_ones_detector: ok=True 17.7s 
-[vision] synthetic_10_game_ctrl: ok=True 20.8s 
-[vision] synthetic_11_combo_lock: ok=True 24.8s 
-[vision] synthetic_12_updown_gray: ok=True 25.5s 
+12 images, modes=['baseline', 'repair', 'baseline_gtspec', 'repair_gtspec'], vision=qwen3-vl:8b-instruct, coder=qwen2.5-coder:7b
+[vision] synthetic_01_traffic_light: cached ok=True
+[vision] synthetic_02_toggle: cached ok=True
+[vision] synthetic_03_seq_101: cached ok=True
+[vision] synthetic_04_mod4_counter: cached ok=True
+[vision] synthetic_05_vending: cached ok=True
+[vision] synthetic_06_door: cached ok=True
+[vision] synthetic_07_edge_detect: cached ok=True
+[vision] synthetic_08_washer: cached ok=True
+[vision] synthetic_09_ones_detector: cached ok=True
+[vision] synthetic_10_game_ctrl: cached ok=True
+[vision] synthetic_11_combo_lock: cached ok=True
+[vision] synthetic_12_updown_gray: cached ok=True
 [baseline] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_01_traffic_light: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [baseline_gtspec] synthetic_01_traffic_light: sim_pass=True e2e=True attempts=1  
@@ -43,8 +43,8 @@
 [repair_gtspec] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_04_mod4_counter: sim_pass=True e2e=True attempts=1  
-[baseline] synthetic_05_vending: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_05_vending: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_05_vending: sim_pass=True e2e=True attempts=1  
@@ -59,16 +59,16 @@
 [repair_gtspec] synthetic_06_door: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_06_door: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_06_door: sim_pass=True e2e=True attempts=1  
-[baseline] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_07_edge_detect: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_07_edge_detect: sim_pass=True e2e=True attempts=1  
-[baseline] synthetic_08_washer: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
-[repair] synthetic_08_washer: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
+[baseline] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
+[repair] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_08_washer: sim_pass=True e2e=True attempts=1  
@@ -87,17 +87,17 @@
 [repair] synthetic_10_game_ctrl: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [baseline_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
 [baseline_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
-[baseline_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
+[baseline_gtspec] synthetic_10_game_ctrl: sim_pass=False e2e=False attempts=1 sim FAIL step 7: in state PLAY with inputs start=1, pause=0, hit=0 expected next state WIN (mode=3'b111)
 [repair_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_10_game_ctrl: sim_pass=True e2e=True attempts=1  
-[baseline] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 23: in state K2 with inputs key=2'b11 expected next state OPEN (unlock=1'b1, err=1'b0), go
+[baseline] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 8: in state K2 with inputs key=2'b00 expected next state ALARM (unlock=1'b0, err=1'b1), go
 [repair] synthetic_11_combo_lock: sim_pass=True e2e=False attempts=2 spec_mismatch design matches the vision spec but not the ground truth
+[baseline_gtspec] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), go
+[baseline_gtspec] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), go
 [baseline_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=1  
-[baseline_gtspec] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), go
-[baseline_gtspec] synthetic_11_combo_lock: sim_pass=False e2e=False attempts=1 sim FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), go
 [repair_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=2  
-[repair_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=2  
+[repair_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=1  
 [repair_gtspec] synthetic_11_combo_lock: sim_pass=True e2e=True attempts=2  
 [baseline] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
 [repair] synthetic_12_updown_gray: sim_pass=True e2e=False attempts=1 spec_mismatch design matches the vision spec but not the ground truth
@@ -109,8 +109,8 @@
 [repair_gtspec] synthetic_12_updown_gray: sim_pass=True e2e=True attempts=1  
 # Eval summary
 
-- Run at: 2026-12-08 00:56
-- Vision model: `qwen2.5vl:7b` ¡P Coder model: `qwen2.5-coder:7b` ¡P max attempts: 4
+- Run at: 2026-12-08 01:34
+- Vision model: `qwen3-vl:8b-instruct` ¡P Coder model: `qwen2.5-coder:7b` ¡P max attempts: 4
 - Images: 12
 
 `sim_pass` = Verilog passes the testbench generated from the *vision* spec (what the UI shows as PASS).  
@@ -119,10 +119,10 @@
 
 | mode | sim_pass | e2e_pass | avg attempts (passed) | avg total time (s) |
 |---|---|---|---|---|
-| baseline | 11/12 (92%) | 2/12 (17%) | 1.00 | 28.1 |
-| repair | 12/12 (100%) | 2/12 (17%) | 1.08 | 28.2 |
-| baseline_gtspec | 34/36 (94%) | 34/36 (94%) | 1.00 | 6.7 |
-| repair_gtspec | 36/36 (100%) | 36/36 (100%) | 1.08 | 7.4 |
+| baseline | 11/12 (92%) | 5/12 (42%) | 1.00 | 37.4 |
+| repair | 12/12 (100%) | 5/12 (42%) | 1.08 | 37.5 |
+| baseline_gtspec | 33/36 (92%) | 33/36 (92%) | 1.00 | 6.7 |
+| repair_gtspec | 36/36 (100%) | 36/36 (100%) | 1.06 | 7.1 |
 
 ## Vision quality (per image)
 

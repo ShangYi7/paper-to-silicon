@@ -1,0 +1,60 @@
+{
+  "name": "traffic_light",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "go",
+      "width": 1
+    },
+    {
+      "name": "ped",
+      "width": 1
+    }
+  ],
+  "outputs": [
+    {
+      "name": "light",
+      "width": 3
+    }
+  ],
+  "states": [
+    "RED",
+    "GREEN",
+    "YELLOW"
+  ],
+  "reset_state": "RED",
+  "transitions": [
+    {
+      "from": "RED",
+      "to": "GREEN",
+      "cond": "go"
+    },
+    {
+      "from": "GREEN",
+      "to": "YELLOW",
+      "cond": "ped"
+    },
+    {
+      "from": "YELLOW",
+      "to": "RED",
+      "cond": "1"
+    }
+  ],
+  "state_outputs": {
+    "RED": {
+      "light": "3'b100"
+    },
+    "GREEN": {
+      "light": "3'b001"
+    },
+    "YELLOW": {
+      "light": "3'b010"
+    }
+  },
+  "board_map": {
+    "go": "btn[0]",
+    "ped": "btn[1]",
+    "light": "led[2:0]"
+  },
+  "notes": "Arrow from YELLOW back to RED has no label; assumed unconditional."
+}

@@ -1,5 +1,5 @@
 // Auto-generated board wrapper (deterministic template, not AI).
-// Mapping: go -> btn[0], ped -> btn[1], light -> led[2:0]
+// Mapping: x -> btn[0], z -> led[0]
 `timescale 1ns/1ps
 module top(
     input  wire       clk,
@@ -30,11 +30,10 @@ module top(
       default: hex7seg = 7'b0000000;
     endcase
   endfunction
-  wire in_go = btn[0];
-  wire in_ped = btn[1];
-  wire [2:0] out_light;
-  fsm_core u_core (.clk(clk), .rst_n(rst_n), .go(in_go), .ped(in_ped), .light(out_light));
-  assign led = {1'b0, 1'b0, 1'b0, 1'b0, 1'b0, out_light[2], out_light[1], out_light[0]};
+  wire in_x = btn[0];
+  wire out_z;
+  fsm_core u_core (.clk(clk), .rst_n(rst_n), .x(in_x), .z(out_z));
+  assign led = {1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, out_z};
   assign hex0 = {1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0};
   assign hex1 = {1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0};
 endmodule

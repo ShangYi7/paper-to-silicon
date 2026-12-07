@@ -15,6 +15,7 @@ from pathlib import Path
 
 from backend import board as board_sim
 from backend import config
+from backend.gpulock import gpu_lock
 from backend.pipeline import run_pipeline
 from backend.schema import DesignSpec
 from backend.vcd import vcd_to_wavedrom
@@ -37,7 +38,8 @@ def main() -> None:
     for i in range(args.tries):
         work = Path(tempfile.mkdtemp(prefix="p2s_rec_"))
         events: list[dict] = []
-        summary = run_pipeline(work, img, "repair", events.append)
+        with gpu_lock():
+            summary = run_pipeline(work, img, "repair", events.append)
         print(f"try {i + 1}: passed={summary['passed']} attempts={summary['attempts']} "
               f"stage={summary['failure_stage']} {summary['failure_reason'][:100]}")
         cand = (work, events, summary)

@@ -1,7 +1,7 @@
 # Eval summary
 
-- Run at: 2026-12-08 00:56
-- Vision model: `qwen2.5vl:7b` · Coder model: `qwen2.5-coder:7b` · max attempts: 4
+- Run at: 2026-12-08 01:34
+- Vision model: `qwen3-vl:8b-instruct` · Coder model: `qwen2.5-coder:7b` · max attempts: 4
 - Images: 12
 
 `sim_pass` = Verilog passes the testbench generated from the *vision* spec (what the UI shows as PASS).  
@@ -10,32 +10,32 @@
 
 | mode | sim_pass | e2e_pass | avg attempts (passed) | avg total time (s) |
 |---|---|---|---|---|
-| baseline | 11/12 (92%) | 2/12 (17%) | 1.00 | 28.1 |
-| repair | 12/12 (100%) | 2/12 (17%) | 1.08 | 28.2 |
-| baseline_gtspec | 34/36 (94%) | 34/36 (94%) | 1.00 | 6.7 |
-| repair_gtspec | 36/36 (100%) | 36/36 (100%) | 1.08 | 7.4 |
+| baseline | 11/12 (92%) | 5/12 (42%) | 1.00 | 37.4 |
+| repair | 12/12 (100%) | 5/12 (42%) | 1.08 | 37.5 |
+| baseline_gtspec | 33/36 (92%) | 33/36 (92%) | 1.00 | 6.7 |
+| repair_gtspec | 36/36 (100%) | 36/36 (100%) | 1.06 | 7.1 |
 
 ## Vision quality (per image)
 
 - valid spec JSON: 12/12 (100%)  (retried once on invalid JSON: 1)
 - state set matches ground truth: 12/12 (100%)
-- behaviourally equivalent to ground truth: 2/12 (17%)
-- mean transition F1: 0.50
+- behaviourally equivalent to ground truth: 5/12 (42%)
+- mean transition F1: 0.69
 
 | difficulty | n | spec equivalent | e2e pass (repair) |
 |---|---|---|---|
-| easy | 4 | 2/4 (50%) | 2/4 (50%) |
+| easy | 4 | 3/4 (75%) | 3/4 (75%) |
 | hard | 3 | 0/3 (0%) | 0/3 (0%) |
-| medium | 5 | 0/5 (0%) | 0/5 (0%) |
+| medium | 5 | 2/5 (40%) | 2/5 (40%) |
 
 ## Failure stages (final outcome per run)
 
 | mode | stage | count |
 |---|---|---|
 | baseline | sim | 1 |
-| baseline | spec_mismatch | 9 |
-| repair | spec_mismatch | 10 |
-| baseline_gtspec | sim | 2 |
+| baseline | spec_mismatch | 6 |
+| repair | spec_mismatch | 7 |
+| baseline_gtspec | sim | 3 |
 
 ## Per image
 
@@ -73,8 +73,8 @@
 | synthetic_04_mod4_counter | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_04_mod4_counter | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_04_mod4_counter | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_05_vending | medium | baseline | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
-| synthetic_05_vending | medium | repair | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
+| synthetic_05_vending | medium | baseline | True | True | True | True | 1 | :  |
+| synthetic_05_vending | medium | repair | True | True | True | True | 1 | :  |
 | synthetic_05_vending | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_05_vending | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_05_vending | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
@@ -89,16 +89,16 @@
 | synthetic_06_door | medium | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_06_door | medium | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_06_door | medium | repair_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_07_edge_detect | easy | baseline | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
-| synthetic_07_edge_detect | easy | repair | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
+| synthetic_07_edge_detect | easy | baseline | True | True | True | True | 1 | :  |
+| synthetic_07_edge_detect | easy | repair | True | True | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_07_edge_detect | easy | repair_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_08_washer | medium | baseline | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
-| synthetic_08_washer | medium | repair | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
+| synthetic_08_washer | medium | baseline | True | True | True | True | 1 | :  |
+| synthetic_08_washer | medium | repair | True | True | True | True | 1 | :  |
 | synthetic_08_washer | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_08_washer | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_08_washer | medium | baseline_gtspec | n/a |  | True | True | 1 | :  |
@@ -117,17 +117,17 @@
 | synthetic_10_game_ctrl | hard | repair | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
 | synthetic_10_game_ctrl | hard | baseline_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_10_game_ctrl | hard | baseline_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_10_game_ctrl | hard | baseline_gtspec | n/a |  | True | True | 1 | :  |
+| synthetic_10_game_ctrl | hard | baseline_gtspec | n/a |  | False | False | 1 | sim: FAIL step 7: in state PLAY with inputs start=1, pause=0, hit=0 expected next sta |
 | synthetic_10_game_ctrl | hard | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_10_game_ctrl | hard | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_10_game_ctrl | hard | repair_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_11_combo_lock | hard | baseline | True | False | False | False | 1 | sim: FAIL step 23: in state K2 with inputs key=2'b11 expected next state OPEN (unlock |
+| synthetic_11_combo_lock | hard | baseline | True | False | False | False | 1 | sim: FAIL step 8: in state K2 with inputs key=2'b00 expected next state ALARM (unlock |
 | synthetic_11_combo_lock | hard | repair | True | False | True | False | 2 | spec_mismatch: design matches the vision spec but not the ground truth |
+| synthetic_11_combo_lock | hard | baseline_gtspec | n/a |  | False | False | 1 | sim: FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock |
+| synthetic_11_combo_lock | hard | baseline_gtspec | n/a |  | False | False | 1 | sim: FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock |
 | synthetic_11_combo_lock | hard | baseline_gtspec | n/a |  | True | True | 1 | :  |
-| synthetic_11_combo_lock | hard | baseline_gtspec | n/a |  | False | False | 1 | sim: FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock |
-| synthetic_11_combo_lock | hard | baseline_gtspec | n/a |  | False | False | 1 | sim: FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock |
 | synthetic_11_combo_lock | hard | repair_gtspec | n/a |  | True | True | 2 | :  |
-| synthetic_11_combo_lock | hard | repair_gtspec | n/a |  | True | True | 2 | :  |
+| synthetic_11_combo_lock | hard | repair_gtspec | n/a |  | True | True | 1 | :  |
 | synthetic_11_combo_lock | hard | repair_gtspec | n/a |  | True | True | 2 | :  |
 | synthetic_12_updown_gray | hard | baseline | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |
 | synthetic_12_updown_gray | hard | repair | True | False | True | False | 1 | spec_mismatch: design matches the vision spec but not the ground truth |

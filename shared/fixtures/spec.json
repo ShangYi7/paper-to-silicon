@@ -1,60 +1,84 @@
 {
-  "name": "traffic_light",
+  "name": "state_machine",
   "kind": "moore",
   "inputs": [
     {
-      "name": "go",
-      "width": 1
-    },
-    {
-      "name": "ped",
+      "name": "x",
       "width": 1
     }
   ],
   "outputs": [
     {
-      "name": "light",
-      "width": 3
+      "name": "z",
+      "width": 1
     }
   ],
   "states": [
-    "RED",
-    "GREEN",
-    "YELLOW"
+    "S0",
+    "S1",
+    "S10",
+    "S101"
   ],
-  "reset_state": "RED",
+  "reset_state": "S0",
   "transitions": [
     {
-      "from": "RED",
-      "to": "GREEN",
-      "cond": "go"
+      "from": "S0",
+      "to": "S1",
+      "cond": "x"
     },
     {
-      "from": "GREEN",
-      "to": "YELLOW",
-      "cond": "ped"
+      "from": "S0",
+      "to": "S10",
+      "cond": "x == 1'b0"
     },
     {
-      "from": "YELLOW",
-      "to": "RED",
-      "cond": "1"
+      "from": "S1",
+      "to": "S0",
+      "cond": "x == 1'b0"
+    },
+    {
+      "from": "S1",
+      "to": "S10",
+      "cond": "x == 1'b0"
+    },
+    {
+      "from": "S10",
+      "to": "S0",
+      "cond": "x == 1'b0"
+    },
+    {
+      "from": "S10",
+      "to": "S101",
+      "cond": "x"
+    },
+    {
+      "from": "S101",
+      "to": "S0",
+      "cond": "x == 1'b0"
+    },
+    {
+      "from": "S101",
+      "to": "S1",
+      "cond": "x == 1'b0"
     }
   ],
   "state_outputs": {
-    "RED": {
-      "light": "3'b100"
+    "S0": {
+      "z": "1'b0"
     },
-    "GREEN": {
-      "light": "3'b001"
+    "S1": {
+      "z": "1'b0"
     },
-    "YELLOW": {
-      "light": "3'b010"
+    "S10": {
+      "z": "1'b0"
+    },
+    "S101": {
+      "z": "1'b1"
     }
   },
   "board_map": {
-    "go": "btn[0]",
-    "ped": "btn[1]",
-    "light": "led[2:0]"
+    "x": "btn[0]",
+    "z": "led[0]"
   },
-  "notes": "Arrow from YELLOW back to RED has no label; assumed unconditional."
+  "notes": ""
 }

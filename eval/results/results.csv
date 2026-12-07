@@ -1,97 +1,97 @@
 image,difficulty,mode,rep,vision_ok,vision_retried,states_match,transitions_f1,spec_equiv,sim_pass,e2e_pass,attempts,failure_stage,failure_reason,vision_s,rtl_llm_s,total_s
-synthetic_01_traffic_light,easy,baseline,0,True,False,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.0,12.14,34.5
-synthetic_01_traffic_light,easy,repair,0,True,False,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,22.0,5.79,28.0
-synthetic_01_traffic_light,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.27,6.5
-synthetic_01_traffic_light,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.72,6.0
-synthetic_01_traffic_light,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.1,6.3
-synthetic_01_traffic_light,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.7,5.9
-synthetic_01_traffic_light,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.15,6.4
-synthetic_01_traffic_light,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.03,6.3
-synthetic_02_toggle,easy,baseline,0,True,False,True,1.0,True,True,True,1,,,16.3,5.12,21.6
-synthetic_02_toggle,easy,repair,0,True,False,True,1.0,True,True,True,1,,,16.3,5.01,21.5
-synthetic_02_toggle,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,5.0,5.2
-synthetic_02_toggle,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.01,5.2
-synthetic_02_toggle,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.01,5.2
-synthetic_02_toggle,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.06,5.3
-synthetic_02_toggle,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.03,5.3
-synthetic_02_toggle,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,4.92,5.2
-synthetic_03_seq_101,medium,baseline,0,True,False,True,0.364,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.8,6.9,27.9
-synthetic_03_seq_101,medium,repair,0,True,False,True,0.364,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.8,6.81,27.8
-synthetic_03_seq_101,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.86,7.1
-synthetic_03_seq_101,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.06,6.3
-synthetic_03_seq_101,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.07,6.3
-synthetic_03_seq_101,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.94,6.2
-synthetic_03_seq_101,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.53,6.7
-synthetic_03_seq_101,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.52,6.8
-synthetic_04_mod4_counter,easy,baseline,0,True,False,True,1.0,True,True,True,1,,,18.4,6.34,25.0
-synthetic_04_mod4_counter,easy,repair,0,True,False,True,1.0,True,True,True,1,,,18.4,6.2,24.8
-synthetic_04_mod4_counter,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.29,6.5
-synthetic_04_mod4_counter,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.23,6.4
-synthetic_04_mod4_counter,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.11,6.3
-synthetic_04_mod4_counter,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.11,6.3
-synthetic_04_mod4_counter,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.23,6.5
-synthetic_04_mod4_counter,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.22,6.4
-synthetic_05_vending,medium,baseline,0,True,False,True,0.25,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,18.7,6.51,25.4
-synthetic_05_vending,medium,repair,0,True,False,True,0.25,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,18.7,6.2,25.1
-synthetic_05_vending,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,5.8,6.0
-synthetic_05_vending,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.62,5.8
-synthetic_05_vending,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.6,5.8
-synthetic_05_vending,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.6,5.8
-synthetic_05_vending,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.11,6.3
-synthetic_05_vending,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.08,6.3
-synthetic_06_door,medium,baseline,0,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.4,7.43,28.1
-synthetic_06_door,medium,repair,0,True,False,True,0.222,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.4,7.23,27.8
-synthetic_06_door,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.71,6.9
-synthetic_06_door,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.86,7.1
-synthetic_06_door,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.86,7.1
-synthetic_06_door,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.52,6.7
-synthetic_06_door,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.51,6.7
-synthetic_06_door,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.52,6.7
-synthetic_07_edge_detect,easy,baseline,0,True,False,True,0.6,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,19.1,6.51,25.8
-synthetic_07_edge_detect,easy,repair,0,True,False,True,0.6,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,19.1,6.33,25.6
-synthetic_07_edge_detect,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.08,6.3
-synthetic_07_edge_detect,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.95,6.2
-synthetic_07_edge_detect,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.96,6.2
-synthetic_07_edge_detect,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.95,6.2
-synthetic_07_edge_detect,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.94,6.2
+synthetic_01_traffic_light,easy,baseline,0,True,False,True,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,30.9,11.46,42.6
+synthetic_01_traffic_light,easy,repair,0,True,False,True,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,30.9,6.09,37.2
+synthetic_01_traffic_light,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,5.83,6.1
+synthetic_01_traffic_light,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.95,6.2
+synthetic_01_traffic_light,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.95,6.2
+synthetic_01_traffic_light,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.01,6.2
+synthetic_01_traffic_light,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.72,5.9
+synthetic_01_traffic_light,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.39,6.6
+synthetic_02_toggle,easy,baseline,0,True,False,True,1.0,True,True,True,1,,,21.7,5.19,27.1
+synthetic_02_toggle,easy,repair,0,True,False,True,1.0,True,True,True,1,,,21.7,5.19,27.1
+synthetic_02_toggle,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,5.17,5.4
+synthetic_02_toggle,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.03,5.2
+synthetic_02_toggle,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.03,5.2
+synthetic_02_toggle,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.04,5.3
+synthetic_02_toggle,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,4.93,5.1
+synthetic_02_toggle,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,4.95,5.2
+synthetic_03_seq_101,medium,baseline,0,True,False,True,0.571,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,31.7,7.75,39.7
+synthetic_03_seq_101,medium,repair,0,True,False,True,0.571,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,31.7,6.72,38.6
+synthetic_03_seq_101,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.3,6.5
+synthetic_03_seq_101,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.07,6.3
+synthetic_03_seq_101,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.15,6.4
+synthetic_03_seq_101,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.55,6.8
+synthetic_03_seq_101,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.94,6.1
+synthetic_03_seq_101,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.49,6.7
+synthetic_04_mod4_counter,easy,baseline,0,True,False,True,1.0,True,True,True,1,,,25.5,6.34,32.1
+synthetic_04_mod4_counter,easy,repair,0,True,False,True,1.0,True,True,True,1,,,25.5,6.22,31.9
+synthetic_04_mod4_counter,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.28,6.5
+synthetic_04_mod4_counter,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.16,6.4
+synthetic_04_mod4_counter,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.19,6.4
+synthetic_04_mod4_counter,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.21,6.4
+synthetic_04_mod4_counter,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.24,6.5
+synthetic_04_mod4_counter,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.25,6.5
+synthetic_05_vending,medium,baseline,0,True,False,True,1.0,True,True,True,1,,,25.3,5.79,31.3
+synthetic_05_vending,medium,repair,0,True,False,True,1.0,True,True,True,1,,,25.3,5.54,31.1
+synthetic_05_vending,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,5.83,6.1
+synthetic_05_vending,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.01,6.2
+synthetic_05_vending,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.97,6.2
+synthetic_05_vending,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.01,6.2
+synthetic_05_vending,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.62,5.8
+synthetic_05_vending,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,5.56,5.8
+synthetic_06_door,medium,baseline,0,True,False,True,0.444,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,29.7,6.98,36.9
+synthetic_06_door,medium,repair,0,True,False,True,0.444,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,29.7,6.51,36.4
+synthetic_06_door,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.74,7.0
+synthetic_06_door,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.98,7.2
+synthetic_06_door,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.87,7.1
+synthetic_06_door,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.43,6.6
+synthetic_06_door,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.42,6.6
+synthetic_06_door,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.88,7.1
+synthetic_07_edge_detect,easy,baseline,0,True,False,True,1.0,True,True,True,1,,,25.7,5.89,31.8
+synthetic_07_edge_detect,easy,repair,0,True,False,True,1.0,True,True,True,1,,,25.7,6.13,32.1
+synthetic_07_edge_detect,easy,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.16,6.4
+synthetic_07_edge_detect,easy,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.24,6.5
+synthetic_07_edge_detect,easy,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.91,6.1
+synthetic_07_edge_detect,easy,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.93,6.2
+synthetic_07_edge_detect,easy,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.96,6.2
 synthetic_07_edge_detect,easy,repair_gtspec,2,n/a,,,,,True,True,1,,,,5.99,6.2
-synthetic_08_washer,medium,baseline,0,True,False,True,0.545,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.2,7.22,27.7
-synthetic_08_washer,medium,repair,0,True,False,True,0.545,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.2,7.11,27.5
-synthetic_08_washer,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.29,6.5
-synthetic_08_washer,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.82,7.0
-synthetic_08_washer,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.84,7.0
-synthetic_08_washer,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.82,7.0
-synthetic_08_washer,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.12,6.3
-synthetic_08_washer,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.23,6.4
-synthetic_09_ones_detector,medium,baseline,0,True,False,True,0.857,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,17.7,6.51,24.4
-synthetic_09_ones_detector,medium,repair,0,True,False,True,0.857,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,17.7,5.48,23.4
+synthetic_08_washer,medium,baseline,0,True,False,True,1.0,True,True,True,1,,,27.8,6.31,34.4
+synthetic_08_washer,medium,repair,0,True,False,True,1.0,True,True,True,1,,,27.8,6.22,34.2
+synthetic_08_washer,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.28,6.5
+synthetic_08_washer,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.83,7.0
+synthetic_08_washer,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.85,7.1
+synthetic_08_washer,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.2,6.4
+synthetic_08_washer,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.2,6.4
+synthetic_08_washer,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.16,6.4
+synthetic_09_ones_detector,medium,baseline,0,True,False,True,0.75,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,24.6,6.21,31.0
+synthetic_09_ones_detector,medium,repair,0,True,False,True,0.75,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,24.6,5.73,30.5
 synthetic_09_ones_detector,medium,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.07,6.3
-synthetic_09_ones_detector,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.9,6.1
-synthetic_09_ones_detector,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.59,5.8
-synthetic_09_ones_detector,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.66,5.9
-synthetic_09_ones_detector,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.61,5.8
-synthetic_09_ones_detector,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,5.94,6.1
-synthetic_10_game_ctrl,hard,baseline,0,True,False,True,0.143,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.8,7.37,28.4
-synthetic_10_game_ctrl,hard,repair,0,True,False,True,0.143,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,20.8,7.17,28.2
-synthetic_10_game_ctrl,hard,baseline_gtspec,0,n/a,,,,,True,True,1,,,,7.19,7.4
-synthetic_10_game_ctrl,hard,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.93,7.1
-synthetic_10_game_ctrl,hard,baseline_gtspec,2,n/a,,,,,True,True,1,,,,7.48,7.7
-synthetic_10_game_ctrl,hard,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.96,7.2
-synthetic_10_game_ctrl,hard,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.92,7.1
-synthetic_10_game_ctrl,hard,repair_gtspec,2,n/a,,,,,True,True,1,,,,7.43,7.6
-synthetic_11_combo_lock,hard,baseline,0,True,False,True,0.333,False,False,False,1,sim,"FAIL step 23: in state K2 with inputs key=2'b11 expected next state OPEN (unlock=1'b1, err=1'b0), got unlock=0, err=0",24.8,10.31,35.3
-synthetic_11_combo_lock,hard,repair,0,True,False,True,0.333,False,True,False,2,spec_mismatch,design matches the vision spec but not the ground truth,24.8,20.89,46.0
-synthetic_11_combo_lock,hard,baseline_gtspec,0,n/a,,,,,True,True,1,,,,9.42,9.6
-synthetic_11_combo_lock,hard,baseline_gtspec,1,n/a,,,,,False,False,1,sim,"FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0",,8.79,8.9
-synthetic_11_combo_lock,hard,baseline_gtspec,2,n/a,,,,,False,False,1,sim,"FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0",,8.97,9.1
-synthetic_11_combo_lock,hard,repair_gtspec,0,n/a,,,,,True,True,2,,,,18.44,18.8
-synthetic_11_combo_lock,hard,repair_gtspec,1,n/a,,,,,True,True,2,,,,18.45,18.8
-synthetic_11_combo_lock,hard,repair_gtspec,2,n/a,,,,,True,True,2,,,,18.16,18.5
-synthetic_12_updown_gray,hard,baseline,0,True,True,True,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,25.5,7.35,33.1
-synthetic_12_updown_gray,hard,repair,0,True,True,True,0.0,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,25.5,7.23,32.9
-synthetic_12_updown_gray,hard,baseline_gtspec,0,n/a,,,,,True,True,1,,,,7.09,7.3
-synthetic_12_updown_gray,hard,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.76,7.0
-synthetic_12_updown_gray,hard,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.75,7.0
-synthetic_12_updown_gray,hard,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.73,6.9
-synthetic_12_updown_gray,hard,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.79,7.0
-synthetic_12_updown_gray,hard,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.77,7.0
+synthetic_09_ones_detector,medium,baseline_gtspec,1,n/a,,,,,True,True,1,,,,5.61,5.8
+synthetic_09_ones_detector,medium,baseline_gtspec,2,n/a,,,,,True,True,1,,,,5.56,5.8
+synthetic_09_ones_detector,medium,repair_gtspec,0,n/a,,,,,True,True,1,,,,5.62,5.8
+synthetic_09_ones_detector,medium,repair_gtspec,1,n/a,,,,,True,True,1,,,,5.58,5.8
+synthetic_09_ones_detector,medium,repair_gtspec,2,n/a,,,,,True,True,1,,,,5.9,6.1
+synthetic_10_game_ctrl,hard,baseline,0,True,False,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,31.6,7.89,39.7
+synthetic_10_game_ctrl,hard,repair,0,True,False,True,0.667,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,31.6,7.06,38.9
+synthetic_10_game_ctrl,hard,baseline_gtspec,0,n/a,,,,,True,True,1,,,,7.16,7.4
+synthetic_10_game_ctrl,hard,baseline_gtspec,1,n/a,,,,,True,True,1,,,,7.94,8.2
+synthetic_10_game_ctrl,hard,baseline_gtspec,2,n/a,,,,,False,False,1,sim,"FAIL step 7: in state PLAY with inputs start=1, pause=0, hit=0 expected next state WIN (mode=3'b111), got mode=000",,7.85,8.0
+synthetic_10_game_ctrl,hard,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.95,7.2
+synthetic_10_game_ctrl,hard,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.93,7.2
+synthetic_10_game_ctrl,hard,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.93,7.1
+synthetic_11_combo_lock,hard,baseline,0,True,False,True,0.625,False,False,False,1,sim,"FAIL step 8: in state K2 with inputs key=2'b00 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=0, err=0",35.8,9.71,45.6
+synthetic_11_combo_lock,hard,repair,0,True,False,True,0.625,False,True,False,2,spec_mismatch,design matches the vision spec but not the ground truth,35.8,19.49,55.6
+synthetic_11_combo_lock,hard,baseline_gtspec,0,n/a,,,,,False,False,1,sim,"FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0",,9.22,9.4
+synthetic_11_combo_lock,hard,baseline_gtspec,1,n/a,,,,,False,False,1,sim,"FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0",,8.92,9.1
+synthetic_11_combo_lock,hard,baseline_gtspec,2,n/a,,,,,True,True,1,,,,9.11,9.3
+synthetic_11_combo_lock,hard,repair_gtspec,0,n/a,,,,,True,True,2,,,,18.08,18.4
+synthetic_11_combo_lock,hard,repair_gtspec,1,n/a,,,,,True,True,1,,,,9.1,9.3
+synthetic_11_combo_lock,hard,repair_gtspec,2,n/a,,,,,True,True,2,,,,18.22,18.6
+synthetic_12_updown_gray,hard,baseline,0,True,True,True,0.267,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,50.0,6.74,56.9
+synthetic_12_updown_gray,hard,repair,0,True,True,True,0.267,False,True,False,1,spec_mismatch,design matches the vision spec but not the ground truth,50.0,6.53,56.8
+synthetic_12_updown_gray,hard,baseline_gtspec,0,n/a,,,,,True,True,1,,,,6.95,7.2
+synthetic_12_updown_gray,hard,baseline_gtspec,1,n/a,,,,,True,True,1,,,,6.75,7.0
+synthetic_12_updown_gray,hard,baseline_gtspec,2,n/a,,,,,True,True,1,,,,6.85,7.1
+synthetic_12_updown_gray,hard,repair_gtspec,0,n/a,,,,,True,True,1,,,,6.84,7.0
+synthetic_12_updown_gray,hard,repair_gtspec,1,n/a,,,,,True,True,1,,,,6.75,7.0
+synthetic_12_updown_gray,hard,repair_gtspec,2,n/a,,,,,True,True,1,,,,6.86,7.1
