@@ -48,8 +48,13 @@ backend\.venv\Scripts\python -m backend.scripts.make_fixtures  # regenerate shar
 
 ```powershell
 backend\.venv\Scripts\python eval\make_sketches.py    # regenerate synthetic hand-drawn sketches + ground truth
-backend\.venv\Scripts\python eval\run_eval.py         # -> eval/results/results.csv + summary.md
+backend\.venv\Scripts\python eval\run_eval.py         # -> eval/results/results.csv + summary.md (~25 min)
+backend\.venv\Scripts\python eval\compare_vision.py qwen2.5vl:7b qwen3-vl:8b-instruct   # vision speed vs accuracy
+backend\.venv\Scripts\python -m backend.scripts.timing eval\sketches\synthetic\05_vending.png  # where the time goes
 ```
+
+Don't demo and run the eval at the same time: both take the GPU lock (`backend/.gpu.lock`), so a live run waits
+until the current eval step finishes.
 
 Real phone photos: drop `name.jpg` + `name.json` (ground-truth DesignSpec, same format as the synthetic
 ones; optional `"_difficulty": "real"`) into `eval/sketches/real/`. Images without a `.json` still run but
