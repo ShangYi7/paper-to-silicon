@@ -1,41 +1,53 @@
-// Pipeline 進度：像 PCB 走線上的焊盤，一站一站點亮
+// Pipeline strip：五個分隔的格子，每格顯示這一站花了多久；進行中的那格底下有一條會走動的 2px 線
 import type { RunState } from '../lib/useRun';
+import { stageDurations } from '../lib/runFacts';
 import type { StageName } from '../types';
+import { IconCheck, IconX } from './Icons';
 
-const STEPS: { key: StageName; label: string; hint: string }[] = [
-  { key: 'vision', label: 'Read sketch', hint: 'vision model' },
-  { key: 'rtl', label: 'Write Verilog', hint: 'code model' },
-  { key: 'sim', label: 'Simulate', hint: 'iverilog' },
-  { key: 'repair', label: 'Repair', hint: 'code model' },
-  { key: 'done', label: 'Ready', hint: 'board' },
+const STEPS: { key: StageName; label: string; tool: string }[] = [
+  { key: 'vision', label: 'Read sketch', tool: 'Vision model' },
+  { key: 'rtl', label: 'Write Verilog', tool: 'Code model' },
+  { key: 'sim', label: 'Simulate', tool: 'Icarus Verilog' },
+  { key: 'repair', label: 'Repair', tool: 'Code model' },
+  { key: 'done', label: 'Ready', tool: 'Virtual board' },
 ];
 
+type Status = 'todo' | 'current' | 'done' | 'skipped' | 'failed';
+
 export function PipelineRail({ run }: { run: RunState }) {
-  const failedNow = run.phase === 'error';
+  const times = stageDurations(run);
+  const repairs = run.stageLog.filter((l) => l.stage === 'repair').length;
+  const sims = run.stageLog.filter((l) => l.stage === 'sim').length;
   return (
-    <ol className="rail" aria-label="Pipeline progress">
-      {STEPS.map((step, i) => {
+    <ol className="strip" aria-label="Pipeline">
+      {STEPS.map((step) => {
         const visited = run.visited.includes(step.key);
-        const current = run.stage === step.key && run.phase === 'running';
-        const skipped = step.key === 'repair' && run.phase === 'done' && !run.visited.includes('repair');
-        let status = 'todo';
-        if (current) status = 'current';
+        let status: Status = 'todo';
+        if (run.phase === 'running' && run.stage === step.key) status = 'current';
         else if (visited) status = 'done';
-        if (skipped) status = 'skipped';
-        if (failedNow && run.stage === step.key) status = 'failed';
-        const showAttempt = (step.key === 'sim' || step.key === 'repair') && visited && run.stageAttempt > 1;
+        if (step.key === 'repair' && run.phase === 'done' && !visited) status = 'skipped';
+        if (run.phase === 'error' && run.stage === step.key) status = 'failed';
+        if (step.key === 'done' && run.phase === 'done' && !run.passed) status = 'failed';
+
+        const t = times[step.key];
+        let detail = step.tool;
+        if (status === 'skipped') detail = 'Not needed';
+        else if (step.key === 'repair' && repairs > 0) detail = `${repairs} ${repairs === 1 ? 'fix' : 'fixes'}`;
+        else if (step.key === 'sim' && sims > 1) detail = `${sims} runs`;
+        else if (step.key === 'done' && status === 'failed') detail = 'No passing design';
+
         return (
-          <li key={step.key} className={`rail-step ${status}`} aria-current={current ? 'step' : undefined}>
-            {i > 0 && <span className="rail-trace" aria-hidden />}
-            <span className="rail-pad" aria-hidden>
-              <span className="rail-via" />
-            </span>
-            <span className="rail-text">
-              <span className="rail-label">{step.label}</span>
-              <span className="rail-hint">
-                {skipped ? 'not needed' : showAttempt ? `attempt ${run.stageAttempt}` : step.hint}
+          <li key={step.key} className={`strip-cell ${status}`} aria-current={status === 'current' ? 'step' : undefined}>
+            <span className="strip-top">
+              <span className="strip-mark" aria-hidden="true">
+                {status === 'done' && <IconCheck size={12} />}
+                {status === 'failed' && <IconX size={12} />}
               </span>
+              <span className="strip-label">{step.label}</span>
+              {t !== undefined && step.key !== 'done' && <span className="strip-time num">{t.toFixed(1)} s</span>}
             </span>
+            <span className="strip-detail">{detail}</span>
+            <span className="strip-line" aria-hidden="true" />
           </li>
         );
       })}

@@ -243,3 +243,41 @@ export function layoutFsm(spec: DesignSpec): FsmLayout {
 
   return { width: maxX - minX, height: maxY - minY, radius: NODE_R, nodes, edges, reset, crossings };
 }
+
+/** 內容實際佔用的範圍（節點、輸出文字、標籤、自迴圈、reset 箭頭），讓 viewBox 貼齊內容，不留大片空白 */
+export function contentBox(l: FsmLayout, showOutputs: boolean, pad = 8): { x: number; y: number; w: number; h: number } {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const add = (x: number, y: number) => {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  };
+  for (const n of l.nodes) {
+    add(n.x - l.radius, n.y - l.radius);
+    add(n.x + l.radius, n.y + (showOutputs ? l.radius + 20 : l.radius));
+    if (showOutputs) {
+      add(n.x - 44, n.y);
+      add(n.x + 44, n.y);
+    }
+  }
+  for (const e of l.edges) {
+    const w = labelWidth(e.label) / 2;
+    add(e.labelX - w, e.labelY - 10);
+    add(e.labelX + w, e.labelY + 10);
+    // 自迴圈：從 path 的數字取出控制點範圍
+    if (e.self) {
+      const nums = e.d.match(/-?d+(.d+)?/g)?.map(Number) ?? [];
+      for (let i = 0; i + 1 < nums.length; i += 2) add(nums[i], nums[i + 1]);
+    }
+  }
+  if (l.reset) {
+    add(l.reset.x1, l.reset.y1);
+    add(l.reset.tx - 16, l.reset.ty - 10);
+    add(l.reset.tx + 16, l.reset.ty + 4);
+  }
+  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+}

@@ -82,3 +82,42 @@ describe('board batching helpers', () => {
     expect(firstMismatch(a, a)).toBeUndefined();
   });
 });
+
+// ---------- runFacts / verilogTokens ----------
+import { attemptHeadline, checkCounts, runFinding } from './runFacts';
+import { tokenizeLine } from './verilogTokens';
+import sharedEventsForFacts from '../../../shared/fixtures/events.json';
+import type { AttemptEvent, RunEvent } from '../types';
+import type { RunState } from './useRun';
+
+const recordedAttempts = (sharedEventsForFacts as RunEvent[]).filter((e): e is AttemptEvent => e.type === 'attempt');
+
+describe('runFacts', () => {
+  it('parses testbench check counts from the recorded sim logs', () => {
+    expect(checkCounts(recordedAttempts[0])).toEqual({ passed: 18, total: 31 });
+    expect(checkCounts(recordedAttempts[1])).toEqual({ passed: 31, total: 31 });
+  });
+  it('summarises a failing attempt with the FAIL summary line', () => {
+    expect(attemptHeadline(recordedAttempts[0])).toEqual({ kind: 'sim', text: 'FAIL 13 of 31 checks mismatched' });
+  });
+  it('states the one-line fix in the finding', () => {
+    const run = { phase: 'done', passed: true, attempts: recordedAttempts, visited: [], warnings: [], stageLog: [], stageAttempt: 2 } as RunState;
+    const f = runFinding(run);
+    expect(f.text).toBe('Passed on attempt 2. The last fix changed one line:');
+    expect(f.change).toEqual({ from: 'YELLOW: next_state = GREEN;', to: 'YELLOW: next_state = RED;' });
+  });
+  it('reports a stopped run without a change', () => {
+    const run = { phase: 'error', error: 'boom', attempts: [], visited: [], warnings: [], stageLog: [], stageAttempt: 1 } as RunState;
+    expect(runFinding(run)).toEqual({ text: 'The run stopped: boom' });
+  });
+});
+
+describe('tokenizeLine', () => {
+  it('splits keywords, sized numbers, comments and identifiers', () => {
+    const toks = tokenizeLine("always @(posedge clk) state <= 3'b100; // reset");
+    expect(toks.filter((t) => t.k === 'kw').map((t) => t.t)).toEqual(['always', 'posedge']);
+    expect(toks.find((t) => t.k === 'num')?.t).toBe("3'b100");
+    expect(toks[toks.length - 1]).toEqual({ k: 'com', t: '// reset' });
+    expect(toks.map((t) => t.t).join('')).toBe("always @(posedge clk) state <= 3'b100; // reset");
+  });
+});

@@ -1,7 +1,7 @@
 // DesignSpec 狀態圖（自製 SVG）。版面由 lib/fsmLayout 計算，這裡只負責畫。
 import { useId, useMemo } from 'react';
 import type { DesignSpec } from '../types';
-import { labelWidth, layoutFsm } from '../lib/fsmLayout';
+import { contentBox, labelWidth, layoutFsm } from '../lib/fsmLayout';
 
 interface Props {
   spec: DesignSpec;
@@ -21,13 +21,14 @@ function outputLabel(spec: DesignSpec, state: string): string {
 
 export function StateDiagram({ spec, active, compact }: Props) {
   const layout = useMemo(() => layoutFsm(spec), [spec]);
+  const box = useMemo(() => contentBox(layout, !compact), [layout, compact]);
   const markerId = `sd-arrow-${useId().replace(/:/g, '')}`;
   const hotId = `${markerId}-hot`;
 
   return (
     <svg
       className="state-diagram"
-      viewBox={`0 0 ${layout.width} ${layout.height}`}
+      viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       role="img"
       aria-label={`State diagram of ${spec.name}: ${spec.states.length} states, ${spec.transitions.length} transitions${active ? `, now in ${active}` : ''}`}
     >
@@ -70,7 +71,7 @@ export function StateDiagram({ spec, active, compact }: Props) {
           <g key={nd.name} className={`sd-node${isActive ? ' active' : ''}`}>
             <circle cx={nd.x} cy={nd.y} r={layout.radius} />
             {isReset && <circle cx={nd.x} cy={nd.y} r={layout.radius - 4.5} className="sd-inner" />}
-            <text x={nd.x} y={nd.y + 4} textAnchor="middle" className="sd-name" style={{ fontSize: nd.name.length > 6 ? 10.5 : 12.5 }}>
+            <text x={nd.x} y={nd.y + 4} textAnchor="middle" className="sd-name" style={{ fontSize: nd.name.length > 6 ? 11 : 12.5 }}>
               {nd.name}
             </text>
             {!compact && (

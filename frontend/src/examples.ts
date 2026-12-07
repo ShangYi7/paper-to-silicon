@@ -10,6 +10,8 @@ export interface Example {
   id: string;
   title: string;
   blurb: string;
+  /** Recorded run = 後端真實錄下的事件；Sample run = 手寫的示範事件 */
+  source: 'Recorded run' | 'Sample run';
   image: string;
   spec: DesignSpec;
   events: RunEvent[];
@@ -20,7 +22,8 @@ export const EXAMPLES = {
   traffic_light: {
     id: 'traffic_light',
     title: 'Traffic light',
-    blurb: 'Three states, two buttons: go, then a pedestrian request.',
+    blurb: 'Three states and two inputs. The first attempt fails 13 of 31 checks and the model fixes one line.',
+    source: 'Recorded run',
     image: '/examples/traffic_light.png',
     spec: sharedSpec as DesignSpec,
     events: sharedEvents as RunEvent[],
@@ -28,8 +31,9 @@ export const EXAMPLES = {
   },
   seq_101: {
     id: 'seq_101',
-    title: '“101” detector',
-    blurb: 'Lights an LED whenever the input pattern 1-0-1 appears.',
+    title: '101 detector',
+    blurb: 'Lights an LED each time the input reads 1, 0, 1. Takes three attempts.',
+    source: 'Sample run',
     image: '/examples/seq_101.png',
     spec: seqSpec,
     events: seqEvents,

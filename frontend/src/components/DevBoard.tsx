@@ -1,47 +1,16 @@
-// 虛擬開發板：8 LEDs、2 位七段顯示器、4 個按鈕、reset
-// 按按鈕 → POST /api/runs/{id}/board（btn_events）→ 逐 cycle 播放回傳的 led/hex 值
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { BoardResponse, BtnEvent, DesignSpec } from '../types';
-import type { RunClient } from '../lib/api';
-import { parsePin, parseVerilogNumber } from '../lib/specSim';
-import { digitToSegments, isSegmentOn } from '../lib/segments';
+// 虛擬開發板（畫面）：8 顆 LED、2 位七段顯示器、4 顆按鍵、reset。
+// 模擬邏輯全部在 lib/useBoardSim；這裡只負責畫與接收輸入。
+// 整塊板子是 data-ui 的「真實介面片段」，所以可以有自己的材質：防焊綠漆、銅箔、絲印、LED 光暈。
+import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { DesignSpec } from '../types';
+import type { BoardSim } from '../lib/useBoardSim';
+import { SPEEDS } from '../lib/useBoardSim';
+import { parsePin } from '../lib/specSim';
+import { isSegmentOn } from '../lib/segments';
+import { IconPause, IconPlay, IconReset, IconStep } from './Icons';
 
-const CHUNK = 128;
-const MAX_CYCLES = 2048;
-const SPEEDS = [1, 2, 4, 8, 16];
-
-interface Props {
-  client: RunClient;
-  runId: string;
-  spec: DesignSpec;
-  enabled: boolean;
-  onState?: (state: string | undefined) => void;
-}
-
-/** 每個 state 在板子上預期的樣子，用來從 led/hex 反推目前 state */
-function stateSignatures(spec: DesignSpec) {
-  return spec.states.map((s) => {
-    let led = 0;
-    let ledMask = 0;
-    let hex0: number | undefined;
-    let hex1: number | undefined;
-    for (const [name, raw] of Object.entries(spec.state_outputs[s] ?? {})) {
-      const pin = spec.board_map[name];
-      if (!pin) continue;
-      const { bus, lo, hi } = parsePin(pin);
-      const v = parseVerilogNumber(raw);
-      const mask = (1 << (hi - lo + 1)) - 1;
-      if (bus === 'led') {
-        led |= (v & mask) << lo;
-        ledMask |= mask << lo;
-      } else if (bus === 'hex0') hex0 = digitToSegments(v);
-      else if (bus === 'hex1') hex1 = digitToSegments(v);
-    }
-    return { state: s, led, ledMask, hex0, hex1 };
-  });
-}
-
-function pinLabels(spec: DesignSpec) {
+/** board_map → 每顆 LED / 按鍵對應的訊號名稱（絲印用） */
+export function pinLabels(spec: DesignSpec) {
   const led: (string | undefined)[] = Array(8).fill(undefined);
   const btn: (string | undefined)[] = Array(4).fill(undefined);
   let hex0: string | undefined;
@@ -60,401 +29,385 @@ function pinLabels(spec: DesignSpec) {
   return { led, btn, hex0, hex1 };
 }
 
-export function DevBoard({ client, runId, spec, enabled, onState }: Props) {
-  const [resp, setResp] = useState<BoardResponse | null>(null);
-  const [events, setEvents] = useState<BtnEvent[]>([]);
-  const [cursor, setCursor] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState(4);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string>();
-  const [flash, setFlash] = useState<number | 'rst' | null>(null);
-  const seq = useRef(0);
+// ---------- 七段顯示器 ----------
+const SW = 46; // 單一位數寬
+const SH = 84; // 高
+const ST = 9; // 段的粗細
+const GAP = 1.6;
+
+function hSeg(y: number, x1: number, x2: number) {
+  const h = ST / 2;
+  return `${x1},${y} ${x1 + h},${y - h} ${x2 - h},${y - h} ${x2},${y} ${x2 - h},${y + h} ${x1 + h},${y + h}`;
+}
+function vSeg(x: number, y1: number, y2: number) {
+  const h = ST / 2;
+  return `${x},${y1} ${x + h},${y1 + h} ${x + h},${y2 - h} ${x},${y2} ${x - h},${y2 - h} ${x - h},${y1 + h}`;
+}
+const L = ST / 2;
+const R = SW - ST / 2;
+const T = ST / 2;
+const M = SH / 2;
+const B = SH - ST / 2;
+// 順序 = bit0..bit6 = a..g
+const SEGMENTS = [
+  hSeg(T, L + GAP, R - GAP),
+  vSeg(R, T + GAP, M - GAP),
+  vSeg(R, M + GAP, B - GAP),
+  hSeg(B, L + GAP, R - GAP),
+  vSeg(L, M + GAP, B - GAP),
+  vSeg(L, T + GAP, M - GAP),
+  hSeg(M, L + GAP, R - GAP),
+];
+
+function Digit({ x, y, pattern }: { x: number; y: number; pattern: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) skewX(-7)`}>
+      {SEGMENTS.map((pts, i) => {
+        const on = isSegmentOn(pattern, i);
+        return (
+          <g key={i}>
+            {on && <polygon points={pts} className="seg-glow" filter="url(#b-glow)" />}
+            <polygon points={pts} className={on ? 'seg on' : 'seg'} />
+          </g>
+        );
+      })}
+      <circle cx={SW + 7} cy={B} r={3.6} className="seg" />
+    </g>
+  );
+}
+
+// ---------- LED ----------
+function Led({ x, y, on, label, index }: { x: number; y: number; on: boolean; label?: string; index: number }) {
+  return (
+    <g className={on ? 'led on' : 'led'}>
+      {on && <circle cx={x} cy={y} r={17} className="led-halo" filter="url(#b-glow-wide)" />}
+      <circle cx={x} cy={y} r={11} className="led-rim" />
+      <path d={`M${x + 8.5} ${y - 7} A11 11 0 0 1 ${x + 8.5} ${y + 7}`} className="led-flat" />
+      <circle cx={x} cy={y} r={8.2} className="led-lens" />
+      <circle cx={x - 2.6} cy={y - 2.8} r={2.4} className="led-spec" />
+      <text x={x} y={y + 27} textAnchor="middle" className="silk">
+        D{index + 1}
+      </text>
+      <text x={x} y={y + 39} textAnchor="middle" className="silk silk-sig">
+        {label ?? `led[${index}]`}
+      </text>
+    </g>
+  );
+}
+
+// ---------- 按鍵 ----------
+interface SwitchProps {
+  x: number;
+  y: number;
+  label: string;
+  sub: string;
+  hint: string;
+  danger?: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}
+
+function Switch({ x, y, label, sub, hint, danger, disabled, onPress }: SwitchProps) {
+  const [down, setDown] = useState(false);
+  // 放開後至少維持 120 ms 的按下狀態，快速點擊也看得到鍵帽下沉
+  useEffect(() => {
+    if (!down) return;
+    const up = () => window.setTimeout(() => setDown(false), 120);
+    window.addEventListener('pointerup', up, { once: true });
+    window.addEventListener('pointercancel', up, { once: true });
+    return () => {
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [down]);
+
+  const trigger = () => {
+    if (disabled) return;
+    onPress();
+  };
+  const onKey = (e: ReactKeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setDown(true);
+      window.setTimeout(() => setDown(false), 140);
+      trigger();
+    }
+  };
+
+  return (
+    <g
+      className={`switch${down ? ' down' : ''}${danger ? ' danger' : ''}${disabled ? ' disabled' : ''}`}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={`${label}${sub ? ` (${sub})` : ''}, key ${hint}`}
+      aria-disabled={disabled}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || disabled) return;
+        setDown(true);
+        trigger();
+      }}
+      onKeyDown={onKey}
+    >
+      <rect x={x - 26} y={y - 26} width={52} height={52} rx={6} className="sw-hit" />
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sy) => <rect key={`${sx}${sy}`} x={x + sx * 21 - 3} y={y + sy * 13 - 2} width={6} height={4} rx={1} className="sw-leg" />),
+      )}
+      <rect x={x - 18} y={y - 18} width={36} height={36} rx={4} className="sw-base" />
+      {[-1, 1].map((sx) => [-1, 1].map((sy) => <circle key={`d${sx}${sy}`} cx={x + sx * 13} cy={y + sy * 13} r={1.6} className="sw-dot" />))}
+      <g className="sw-cap-g">
+        <circle cx={x} cy={y + 1.5} r={12} className="sw-cap-side" />
+        <circle cx={x} cy={y} r={12} className="sw-cap" />
+        <circle cx={x} cy={y} r={8} className="sw-cap-top" />
+      </g>
+      <text x={x} y={y + 34} textAnchor="middle" className="silk">
+        {label}
+      </text>
+      <text x={x} y={y + 46} textAnchor="middle" className="silk silk-sig">
+        {sub}
+      </text>
+      <rect x={x - 8} y={y - 44} width={16} height={14} rx={3} className="key-hint-bg" />
+      <text x={x} y={y - 33.5} textAnchor="middle" className="key-hint">
+        {hint}
+      </text>
+    </g>
+  );
+}
+
+// ---------- 晶片 ----------
+function Qfp({ x, y, name }: { x: number; y: number; name: string }) {
+  const s = 92;
+  const pins = 12;
+  const pitch = (s - 16) / (pins - 1);
+  const legs = [];
+  for (let i = 0; i < pins; i++) {
+    const o = 8 + i * pitch;
+    legs.push(
+      <rect key={`t${i}`} x={x + o - 1.5} y={y - 8} width={3} height={9} className="qfp-leg" />,
+      <rect key={`b${i}`} x={x + o - 1.5} y={y + s - 1} width={3} height={9} className="qfp-leg" />,
+      <rect key={`l${i}`} x={x - 8} y={y + o - 1.5} width={9} height={3} className="qfp-leg" />,
+      <rect key={`r${i}`} x={x + s - 1} y={y + o - 1.5} width={9} height={3} className="qfp-leg" />,
+    );
+  }
+  const label = name.length > 12 ? `${name.slice(0, 11)}…` : name;
+  return (
+    <g>
+      {legs}
+      <rect x={x} y={y} width={s} height={s} rx={3} className="qfp-body" />
+      <rect x={x + 5} y={y + 5} width={s - 10} height={s - 10} rx={2} className="qfp-face" />
+      <circle cx={x + 14} cy={y + 14} r={3.5} className="qfp-dimple" />
+      <text x={x + s / 2} y={y + s / 2 - 2} textAnchor="middle" className="qfp-text">
+        {label}
+      </text>
+      <text x={x + s / 2} y={y + s / 2 + 12} textAnchor="middle" className="qfp-sub">
+        design.v
+      </text>
+      <text x={x} y={y - 14} className="silk">
+        U1
+      </text>
+    </g>
+  );
+}
+
+interface Props {
+  spec: DesignSpec;
+  sim: BoardSim;
+  enabled: boolean;
+}
+
+export function DevBoard({ spec, sim, enabled }: Props) {
   const labels = useMemo(() => pinLabels(spec), [spec]);
-  const sigs = useMemo(() => stateSignatures(spec), [spec]);
+  const { press, reset, setPlaying } = sim;
 
-  const fetchBoard = useCallback(
-    async (cycles: number, evs: BtnEvent[]) => {
-      const my = ++seq.current;
-      setBusy(true);
-      try {
-        const r = await client.board(runId, { cycles, btn_events: evs });
-        if (my === seq.current) {
-          setResp(r);
-          setErr(undefined);
-        }
-      } catch (e) {
-        if (my === seq.current) setErr(`Board simulation failed: ${e instanceof Error ? e.message : String(e)}`);
-      } finally {
-        if (my === seq.current) setBusy(false);
-      }
-    },
-    [client, runId],
-  );
-
+  // 鍵盤：1 到 4 = BTN0 到 BTN3，R = reset，P = 播放／暫停
   useEffect(() => {
-    if (enabled) fetchBoard(CHUNK, []);
-  }, [enabled, fetchBoard]);
-
-  const total = resp?.led.length ?? 0;
-
-  // 播放：每 tick 前進一個 cycle，快到尾端時向後端多要一段
-  useEffect(() => {
-    if (!playing || !resp) return;
-    const id = window.setInterval(() => {
-      setCursor((c) => Math.min(c + 1, Math.max(0, total - 1)));
-    }, 1000 / speed);
-    return () => window.clearInterval(id);
-  }, [playing, speed, resp, total]);
-
-  useEffect(() => {
-    if (!resp || busy) return;
-    if (cursor >= total - 16 && total < MAX_CYCLES) fetchBoard(Math.min(MAX_CYCLES, total + CHUNK), events);
-    if (cursor >= total - 1 && total >= MAX_CYCLES) setPlaying(false);
-  }, [cursor, total, resp, busy, events, fetchBoard]);
-
-  const press = useCallback(
-    (btn: number) => {
-      if (!enabled || !resp) return;
-      setFlash(btn);
-      window.setTimeout(() => setFlash(null), 180);
-      const at = cursor;
-      if (events.some((e) => e.cycle === at && e.btn === btn)) return;
-      // 這個 cycle 之後的舊事件丟掉：使用者正在「改寫未來」
-      const evs = [...events.filter((e) => e.cycle < at || (e.cycle === at && e.btn !== btn)), { cycle: at, btn }];
-      setEvents(evs);
-      setPlaying(true);
-      fetchBoard(Math.max(total, at + 64), evs);
-    },
-    [enabled, resp, cursor, events, total, fetchBoard],
-  );
-
-  const reset = useCallback(() => {
-    setFlash('rst');
-    window.setTimeout(() => setFlash(null), 180);
-    setEvents([]);
-    setCursor(0);
-    setPlaying(true);
-    fetchBoard(CHUNK, []);
-  }, [fetchBoard]);
-
-  // 鍵盤：1–4 = BTN0–3，R = reset，P = play/pause
-  useEffect(() => {
+    if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (e.key >= '1' && e.key <= '4') press(Number(e.key) - 1);
       else if (e.key === 'r' || e.key === 'R') reset();
       else if (e.key === 'p' || e.key === 'P') setPlaying((p) => !p);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [press, reset]);
+  }, [enabled, press, reset, setPlaying]);
 
-  const c = Math.min(cursor, Math.max(0, total - 1));
-  const led = resp?.led[c] ?? 0;
-  const hex0 = resp?.hex0[c] ?? 0;
-  const hex1 = resp?.hex1[c] ?? 0;
-
-  const inferred = useMemo(() => {
-    if (!resp) return undefined;
-    const m = sigs.filter(
-      (s) =>
-        (led & s.ledMask) === s.led && (s.hex0 === undefined || s.hex0 === hex0) && (s.hex1 === undefined || s.hex1 === hex1),
-    );
-    return m.length === 1 ? m[0].state : undefined;
-  }, [resp, sigs, led, hex0, hex1]);
-
-  useEffect(() => onState?.(inferred), [inferred, onState]);
-
-  const pressedAt = (b: number) => events.some((e) => e.btn === b && e.cycle === c);
+  const ledX = (i: number) => 556 - i * 62; // led[7] 在左、led[0] 在右，跟實體板一樣
+  const btnX = (i: number) => 556 - i * 92;
 
   return (
-    <div className={`devboard${enabled ? '' : ' off'}`}>
-      <svg viewBox="0 0 640 430" className="pcb" role="group" aria-label="Virtual development board">
+    <div className={`devboard${enabled ? '' : ' off'}`} data-ui="dev-board">
+      <svg viewBox="0 0 720 470" className="pcb" role="group" aria-label={`Virtual board running ${spec.name}`}>
         <defs>
-          <radialGradient id="led-glow">
-            <stop offset="0" stopColor="var(--led-on)" stopOpacity="0.9" />
-            <stop offset="1" stopColor="var(--led-on)" stopOpacity="0" />
-          </radialGradient>
-          <pattern id="pcb-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" className="pcb-hatch" />
+          <filter id="b-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" />
+          </filter>
+          <filter id="b-glow-wide" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="6" />
+          </filter>
+          <pattern id="b-pour" width="8" height="8" patternUnits="userSpaceOnUse">
+            <circle cx="4" cy="4" r="0.9" className="pour-dot" />
           </pattern>
         </defs>
-        <rect x="4" y="4" width="632" height="422" rx="18" className="pcb-base" />
-        <rect x="4" y="4" width="632" height="422" rx="18" fill="url(#pcb-hatch)" opacity="0.5" />
+
+        {/* 板材與銅箔鋪銅 */}
+        <rect x="2" y="2" width="716" height="466" rx="16" className="pcb-edge" />
+        <rect x="6" y="6" width="708" height="458" rx="13" className="pcb-mask" />
+        <rect x="22" y="300" width="676" height="148" rx="8" className="pcb-pour" />
+        <rect x="22" y="300" width="676" height="148" rx="8" fill="url(#b-pour)" />
+
+        {/* 走線（銅箔在綠漆下） */}
+        <g className="trace">
+          <path d="M420 152 H604 V118" />
+          <path d="M420 164 H612 V196" />
+          <path d="M388 196 V232 H184 V254" />
+          <path d="M376 196 V240 H246 V254" />
+          <path d="M400 196 V224 H556 V254" />
+          <path d="M412 196 V216 H494 V254" />
+          <path d="M364 196 V248 H308 V254" />
+          <path d="M352 196 V250 H370 V254" />
+          <path d="M328 140 H224 V112" />
+          <path d="M328 156 H160 V176" />
+          {[0, 1, 2, 3].map((i) => (
+            <path key={i} d={`M${btnX(i)} 340 V${318 - i * 4} H${470 - i * 20} V196`} />
+          ))}
+          <path d="M140 372 H96 V196" />
+        </g>
+        <g className="via">
+          {[
+            [604, 118],
+            [612, 196],
+            [224, 112],
+            [160, 176],
+            [96, 196],
+          ].map(([cx, cy]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={3.2} />
+          ))}
+        </g>
+
+        {/* 固定孔 */}
         {[
-          [24, 24],
-          [616, 24],
-          [24, 406],
-          [616, 406],
-        ].map(([x, y]) => (
-          <g key={`${x}-${y}`}>
-            <circle cx={x} cy={y} r="9" className="pcb-ring" />
-            <circle cx={x} cy={y} r="4.5" className="pcb-hole" />
+          [26, 26],
+          [694, 26],
+          [26, 444],
+          [694, 444],
+        ].map(([cx, cy]) => (
+          <g key={`${cx}-${cy}`}>
+            <circle cx={cx} cy={cy} r={10} className="hole-ring" />
+            <circle cx={cx} cy={cy} r={5.5} className="hole" />
           </g>
         ))}
 
-        {/* 裝飾用銅箔走線 */}
-        <g className="traces">
-          <path d="M470 186 V214 H520 V236" />
-          <path d="M430 186 V206 H60 V236" />
-          <path d="M450 186 V200 H140 V236" />
-          <path d="M490 186 V224 H340 V236" />
-          <path d="M394 110 H286 V98" />
-          <path d="M394 130 H196" />
-          <path d="M546 120 H590 V330 H560" />
-          <path d="M546 150 H574 V300 H400 V330" />
+        <text x="48" y="32" className="silk silk-title">
+          P2S DEV-1
+        </text>
+        <text x="672" y="32" textAnchor="end" className="silk">
+          REV A
+        </text>
+
+        {/* 七段顯示器封裝 */}
+        <g>
+          <rect x="44" y="56" width="236" height="132" rx="6" className="seg-pkg" />
+          <rect x="54" y="66" width="216" height="112" rx="3" className="seg-face" />
+          <Digit x={86} y={80} pattern={enabled ? sim.hex1 : 0} />
+          <Digit x={182} y={80} pattern={enabled ? sim.hex0 : 0} />
+          <text x="110" y="206" textAnchor="middle" className="silk">
+            HEX1{labels.hex1 ? `  ${labels.hex1}` : ''}
+          </text>
+          <text x="206" y="206" textAnchor="middle" className="silk">
+            HEX0{labels.hex0 ? `  ${labels.hex0}` : ''}
+          </text>
         </g>
 
-        <text x="44" y="34" className="silk silk-title">P→S DEV-1</text>
-        <text x="596" y="34" className="silk" textAnchor="end">rev A · 1 Hz–16 Hz clk</text>
-
-        {/* 七段顯示器 HEX1 HEX0 */}
-        <SevenSeg x={60} y={56} pattern={enabled ? hex1 : 0} label="HEX1" sig={labels.hex1} />
-        <SevenSeg x={170} y={56} pattern={enabled ? hex0 : 0} label="HEX0" sig={labels.hex0} />
-
-        {/* 晶片 */}
-        <g className="chip">
-          {Array.from({ length: 8 }, (_, i) => (
-            <g key={i}>
-              <rect x={410 + i * 16} y={50} width={6} height={12} className="chip-pin" />
-              <rect x={410 + i * 16} y={174} width={6} height={12} className="chip-pin" />
-              <rect x={382} y={78 + i * 12} width={12} height={6} className="chip-pin" />
-              <rect x={534} y={78 + i * 12} width={12} height={6} className="chip-pin" />
-            </g>
-          ))}
-          <rect x="394" y="62" width="140" height="112" rx="5" className="chip-body" />
-          <circle cx="408" cy="76" r="4" className="chip-dot" />
-          <text x="464" y="112" textAnchor="middle" className="chip-text">fsm_core</text>
-          <text x="464" y="132" textAnchor="middle" className="chip-sub">{spec.name}</text>
-          <text x="464" y="198" textAnchor="middle" className="silk">U1</text>
+        {/* 主晶片、石英振盪器、電源 LED、排針 */}
+        <Qfp x={328} y={104} name={spec.name} />
+        <g>
+          <rect x="584" y="62" width="44" height="22" rx="11" className="xtal" />
+          <rect x="589" y="66" width="34" height="14" rx="7" className="xtal-top" />
+          <text x="606" y="100" textAnchor="middle" className="silk">
+            Y1 50MHz
+          </text>
         </g>
-
-        {/* LEDs：左邊是 LED7 */}
-        {Array.from({ length: 8 }, (_, i) => {
-          const bit = 7 - i;
-          const on = enabled && ((led >> bit) & 1) === 1;
-          const x = 60 + i * 74;
-          return (
-            <g key={bit} className={`led${on ? ' on' : ''}${labels.led[bit] ? ' used' : ''}`}>
-              {on && <circle cx={x} cy={256} r="26" fill="url(#led-glow)" />}
-              <rect x={x - 11} y={244} width="22" height="24" rx="4" className="led-body" />
-              <rect x={x - 7} y={248} width="14" height="16" rx="3" className="led-lens" />
-              <text x={x} y={286} textAnchor="middle" className="silk">LED{bit}</text>
-              {labels.led[bit] && (
-                <text x={x} y={302} textAnchor="middle" className="sig">{labels.led[bit]}</text>
-              )}
-            </g>
-          );
-        })}
-
-        {/* RESET */}
-        <BoardButton x={70} y={360} label="RST" sig="rst_n" kind="reset" down={flash === 'rst'} onPress={reset} disabled={!enabled} />
-
-        {/* BTN3..BTN0 */}
-        {[3, 2, 1, 0].map((b, i) => (
-          <BoardButton
-            key={b}
-            x={290 + i * 96}
-            y={360}
-            label={`BTN${b}`}
-            sig={labels.btn[b]}
-            down={flash === b || pressedAt(b)}
-            onPress={() => press(b)}
-            disabled={!enabled}
-            hotkey={String(b + 1)}
-          />
-        ))}
-      </svg>
-
-      {/* 手機版：板子縮很小時，另外提供大顆的觸控按鈕 */}
-      <div className="touchpad" aria-hidden="true">
-        <button tabIndex={-1} className="tp reset" onPointerDown={(e) => { e.preventDefault(); reset(); }} disabled={!enabled}>
-          RST
-        </button>
-        {[3, 2, 1, 0].map((b) => (
-          <button
-            key={b}
-            tabIndex={-1}
-            className={`tp${labels.btn[b] ? ' used' : ''}`}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              press(b);
-            }}
-            disabled={!enabled}
-          >
-            BTN{b}
-            {labels.btn[b] && <span>{labels.btn[b]}</span>}
-          </button>
-        ))}
-      </div>
-
-      <div className="board-controls">
-        <button className="btn-icon" onClick={() => setPlaying((p) => !p)} disabled={!enabled || !resp} aria-label={playing ? 'Pause clock' : 'Run clock'}>
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-        <button
-          className="btn-icon"
-          onClick={() => {
-            setPlaying(false);
-            setCursor((x) => Math.min(x + 1, total - 1));
-          }}
-          disabled={!enabled || !resp}
-          aria-label="Step one clock cycle"
-        >
-          <StepIcon />
-        </button>
-        <label className="speed">
-          <span>Clock</span>
-          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} disabled={!enabled}>
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>
-                {s} Hz
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="scrub">
-          <input
-            type="range"
-            min={0}
-            max={Math.max(0, total - 1)}
-            value={c}
-            onChange={(e) => {
-              setPlaying(false);
-              setCursor(Number(e.target.value));
-            }}
-            disabled={!enabled || !resp}
-            aria-label="Clock cycle"
-          />
-          <div className="scrub-marks" aria-hidden>
-            {events.map((e) => (
-              <span key={`${e.cycle}-${e.btn}`} style={{ left: `${(e.cycle / Math.max(1, total - 1)) * 100}%` }} title={`BTN${e.btn} @ ${e.cycle}`} />
-            ))}
-          </div>
-        </div>
-        <output className="cycle">
-          cycle <b>{c}</b>
-          {inferred && (
-            <>
-              {' '}
-              · state <b>{inferred}</b>
-            </>
+        <g className={enabled ? 'pwr on' : 'pwr'}>
+          {enabled && <circle cx="606" cy="150" r="10" className="pwr-halo" filter="url(#b-glow-wide)" />}
+          <rect x="600" y="145" width="12" height="10" rx="1.5" className="pwr-body" />
+          <text x="622" y="154" className="silk">
+            PWR
+          </text>
+        </g>
+        <g>
+          {Array.from({ length: 2 }, (_, r) =>
+            Array.from({ length: 8 }, (_, c) => (
+              <g key={`${r}-${c}`}>
+                <rect x={482 + c * 13 - 5} y={222 - r * 13 - 5} width={10} height={10} className="hdr-pad" />
+                <rect x={482 + c * 13 - 2.5} y={222 - r * 13 - 2.5} width={5} height={5} className="hdr-pin" />
+              </g>
+            )),
           )}
-        </output>
-      </div>
-      {err && <p className="error-line">{err}</p>}
-      {!enabled && <p className="board-off">The design never passed its testbench, so the board stays powered off.</p>}
-      {enabled && (
-        <p className="board-hint">
-          Press a button (or keys 1–4) while the clock runs. Each press is sent to the simulator as a one-cycle pulse.
-        </p>
-      )}
+          <text x="472" y="240" className="silk">
+            J1
+          </text>
+        </g>
+
+        {/* LED 排 */}
+        {Array.from({ length: 8 }, (_, i) => (
+          <Led key={i} x={ledX(i)} y={268} index={i} on={enabled && ((sim.led >> i) & 1) === 1} label={labels.led[i]} />
+        ))}
+
+        {/* 按鍵 */}
+        {[0, 1, 2, 3].map((i) => (
+          <Switch key={i} x={btnX(i)} y={386} label={`BTN${i}`} sub={labels.btn[i] ?? ''} hint={String(i + 1)} disabled={!enabled} onPress={() => press(i)} />
+        ))}
+        <Switch x={140} y={386} label="RESET" sub="rst" hint="R" danger disabled={!enabled} onPress={reset} />
+      </svg>
     </div>
   );
 }
 
-// 七段：bit0=a … bit6=g
-const SEG_PATHS = [
-  'M12 4 h36 l-6 7 h-24 z', // a
-  'M50 6 l0 0 l0 50 l-7 -6 v-38 z', // b
-  'M50 64 v50 l-7 -7 v-37 z', // c
-  'M12 116 h36 l-6 -7 h-24 z', // d
-  'M10 64 v50 l7 -7 v-37 z', // e
-  'M10 6 v50 l7 -6 v-38 z', // f
-  'M13 60 l6 -5 h22 l6 5 l-6 5 h-22 z', // g
-];
-
-function SevenSeg({ x, y, pattern, label, sig }: { x: number; y: number; pattern: number; label: string; sig?: string }) {
+/** 手機上板子縮得很小，另外給一排拇指大小的按鍵（只在窄螢幕顯示） */
+function TouchKeys({ spec, sim, enabled }: { spec: DesignSpec; sim: BoardSim; enabled: boolean }) {
+  const labels = pinLabels(spec);
   return (
-    <g transform={`translate(${x} ${y})`} className="sevenseg">
-      <rect x="-8" y="-6" width="96" height="140" rx="6" className="seg-housing" />
-      <g transform="translate(14 4) skewX(-6)">
-        {SEG_PATHS.map((d, i) => (
-          <path key={i} d={d} className={isSegmentOn(pattern, i) ? 'seg on' : 'seg'} />
+    <div className="touch-keys" role="group" aria-label="Board buttons">
+      {[0, 1, 2, 3].map((i) => (
+        <button key={i} className="tkey" disabled={!enabled} onPointerDown={(e) => (e.preventDefault(), sim.press(i))} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sim.press(i))}>
+          <span className="tkey-name">BTN{i}</span>
+          <span className="tkey-sig">{labels.btn[i] ?? 'unused'}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 板子下方的時脈控制列：播放、單步、速度、時間軸 */
+export function BoardControls({ sim, enabled, spec }: { sim: BoardSim; enabled: boolean; spec: DesignSpec }) {
+  return (
+    <>
+    <TouchKeys spec={spec} sim={sim} enabled={enabled} />
+    <div className="board-controls">
+      <div className="bc-group">
+        <button className="btn icon" onClick={() => sim.setPlaying((p) => !p)} disabled={!enabled} aria-label={sim.playing ? 'Pause clock' : 'Run clock'}>
+          {sim.playing ? <IconPause /> : <IconPlay />}
+        </button>
+        <button className="btn icon" onClick={sim.step} disabled={!enabled} aria-label="Step one cycle">
+          <IconStep />
+        </button>
+        <button className="btn icon" onClick={sim.reset} disabled={!enabled} aria-label="Reset board">
+          <IconReset />
+        </button>
+      </div>
+      <div className="seg-ctl" role="radiogroup" aria-label="Clock speed">
+        {SPEEDS.map((s) => (
+          <button key={s} role="radio" aria-checked={sim.speed === s} className={sim.speed === s ? 'on' : undefined} onClick={() => sim.setSpeed(s)} disabled={!enabled}>
+            {s} Hz
+          </button>
         ))}
-      </g>
-      <circle cx="78" cy="122" r="3.5" className="seg" />
-      <text x="40" y="152" textAnchor="middle" className="silk">{label}</text>
-      {sig && (
-        <text x="40" y="168" textAnchor="middle" className="sig">{sig}</text>
-      )}
-    </g>
+      </div>
+      <label className="scrub">
+        <span className="scrub-label num">Cycle {sim.cursor}</span>
+        <input type="range" min={0} max={sim.horizon - 1} value={sim.cursor} onChange={(e) => sim.setCursor(Number(e.target.value))} disabled={!enabled} aria-label="Clock cycle" />
+      </label>
+    </div>
+    </>
   );
 }
-
-function BoardButton({
-  x,
-  y,
-  label,
-  sig,
-  down,
-  onPress,
-  disabled,
-  kind,
-  hotkey,
-}: {
-  x: number;
-  y: number;
-  label: string;
-  sig?: string;
-  down: boolean;
-  onPress: () => void;
-  disabled: boolean;
-  kind?: 'reset';
-  hotkey?: string;
-}) {
-  return (
-    <g
-      className={`pushbtn${down ? ' down' : ''}${kind === 'reset' ? ' reset' : ''}${sig ? ' used' : ''}`}
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-label={`${label}${sig ? ` (${sig})` : ''}${hotkey ? `, key ${hotkey}` : ''}`}
-      aria-disabled={disabled}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        if (!disabled) onPress();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!disabled) onPress();
-        }
-      }}
-    >
-      <rect x={x - 26} y={y - 26} width="52" height="52" rx="6" className="btn-base" />
-      <circle cx={x - 20} cy={y - 20} r="2.5" className="btn-leg" />
-      <circle cx={x + 20} cy={y - 20} r="2.5" className="btn-leg" />
-      <circle cx={x - 20} cy={y + 20} r="2.5" className="btn-leg" />
-      <circle cx={x + 20} cy={y + 20} r="2.5" className="btn-leg" />
-      <circle cx={x} cy={y} r="15" className="btn-cap" />
-      <text x={x + 32} y={y - 12} className="silk">{label}</text>
-      {sig && (
-        <text x={x + 32} y={y + 6} className="sig">{sig}</text>
-      )}
-      {hotkey && (
-        <text x={x + 32} y={y + 22} className="silk dim">key {hotkey}</text>
-      )}
-    </g>
-  );
-}
-
-const PlayIcon = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
-    <path d="M6 4 L16 10 L6 16 Z" fill="currentColor" />
-  </svg>
-);
-const PauseIcon = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
-    <rect x="5" y="4" width="3.5" height="12" fill="currentColor" />
-    <rect x="11.5" y="4" width="3.5" height="12" fill="currentColor" />
-  </svg>
-);
-const StepIcon = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden>
-    <path d="M4 4 L12 10 L4 16 Z" fill="currentColor" />
-    <rect x="13" y="4" width="3" height="12" fill="currentColor" />
-  </svg>
-);
