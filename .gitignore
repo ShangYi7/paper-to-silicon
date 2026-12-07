@@ -8,3 +8,9 @@ backend/runs/
 eval/results/work/
 *.vvp
 graft/.cache/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+.taste-skill/
+.impeccable/
