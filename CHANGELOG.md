@@ -2,6 +2,15 @@
 
 ## 更新日期：2026-12-08
 
+### 根目錄 README 改為正式英文說明，新增 Devpost 提交文案
+
+- 現象：根目錄 README 只有前端與後端檢查的零散說明，沒有評審需要的用途、AI 角色、eval 數字、限制、黑客松前後分工與團隊資訊；Devpost 各欄位也沒有可直接貼上的文字。
+- 技術解法：重寫 `README.md`，包含線上示範連結、流程圖（mermaid）、兩個真實輸入輸出範例（紅綠燈箭頭讀反、`shared/fixtures/real_repair/` 的失敗後修復 diff）、`eval/results/` 與 `docs/BUILDLOG.md` 的數字、限制與失敗案例、測試方式、資安說明、技術棧與致謝、本機執行步驟（`IVERILOG_BIN` 改為 PATH 探測的現況）。新增 `docs/DEVPOST.md`，依 `docs/SUBMISSION.md` 列出每個欄位的文案與提交前檢查。所有連結與本機路徑已逐一核對；英文經去 AI 味改寫。純文件，版號不變。
+- **修改檔案**：
+  - `README.md`
+  - `docs/DEVPOST.md`
+  - `CHANGELOG.md`
+
 ### 阻擋 AI 設計檔讀寫主機，限制後端佇列與執行資料
 
 - 現象：AI 產生的 Verilog 可以夾帶主機檔案或系統 task；上傳一次讀完整檔、背景 run 與舊資料沒有上限，內部例外也可能把主機路徑或診斷內容送到前端。
