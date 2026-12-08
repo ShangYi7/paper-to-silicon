@@ -293,7 +293,9 @@ pre {
   font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  transition:
+    background-color 150ms var(--ease),
+    color 150ms var(--ease);
 }
 .source a:hover {
   color: var(--text);
@@ -391,6 +393,36 @@ pre {
   gap: 12px;
   min-width: 0;
   padding: 0 16px 0 8px;
+}
+
+/* NOTE: 固定語系按鈕寬度，避免切換文字時推動導覽列。 */
+.language-toggle {
+  flex: none;
+  white-space: nowrap;
+}
+.language-toggle button {
+  min-inline-size: 42px;
+  min-block-size: 28px;
+}
+.crumb {
+  flex: 1 1 auto;
+}
+.page-head-text {
+  min-width: 0;
+}
+.page-head h1 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .topbar {
+    gap: 6px;
+  }
+  .topbar .mode-tag {
+    display: none;
+  }
+  .language-toggle button {
+    min-block-size: 32px;
+  }
 }
 .topbar .menu-btn,
 .brand-phone {
@@ -1516,7 +1548,9 @@ button.attempt-head:hover {
   background: var(--sheet);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 80ms var(--ease), transform 80ms var(--ease);
+  transition:
+    background-color 80ms var(--ease),
+    transform 80ms var(--ease);
 }
 .tkey:active {
   background: var(--active);

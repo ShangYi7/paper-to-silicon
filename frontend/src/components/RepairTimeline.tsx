@@ -1,10 +1,11 @@
+import { t, message } from '../i18n';
 // Repair timeline：每次嘗試一列，失敗時顯示「錯誤送回模型」的接線，最新一列自動展開。
 // 新進來的嘗試會滑入；在「What changed」裡，被刪的行先劃掉、新增的行再落下（只有新抵達的那次播放）。
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffLines } from 'diff';
 import type { AttemptEvent } from '../types';
 import { tokenizeLine } from '../lib/verilogTokens';
-import { KIND_LABEL, attemptHeadline } from '../lib/runFacts';
+import { KIND_LABEL, attemptHeadline, attemptSummary } from '../lib/runFacts';
 import { IconCheck, IconReturn, IconX } from './Icons';
 
 type Tab = 'diff' | 'log' | 'code' | 'testbench';
@@ -74,7 +75,8 @@ function Diff({ before, after }: { before: string; after: string }) {
     return out;
   }, [before, after]);
 
-  if (!rows.some((r) => r.t === 'add' || r.t === 'del')) return <p className="block-msg">design.v is the same as the previous attempt.</p>;
+  if (!rows.some((r) => r.t === 'add' || r.t === 'del'))
+    return <p className="block-msg">{t('design.v is the same as the previous attempt.')}</p>;
   return (
     <pre className="code diff">
       <code>
@@ -83,7 +85,7 @@ function Diff({ before, after }: { before: string; after: string }) {
             <span className="diff-sign" aria-hidden="true">
               {r.t === 'add' ? '+' : r.t === 'del' ? '−' : ''}
             </span>
-            {r.t === 'gap' ? <em>{r.text}</em> : <span className="diff-text">{r.text || ' '}</span>}
+            {r.t === 'gap' ? <em>{message(r.text)}</em> : <span className="diff-text">{r.text || ' '}</span>}
           </span>
         ))}
       </code>
@@ -92,12 +94,19 @@ function Diff({ before, after }: { before: string; after: string }) {
 }
 
 function Log({ a }: { a: AttemptEvent }) {
-  const text = [a.compile_log && `$ iverilog -g2012 design.v tb.v\n${a.compile_log}`, a.sim_log && `$ vvp a.out\n${a.sim_log}`].filter(Boolean).join('\n\n');
+  const text = [a.compile_log && `$ iverilog -g2012 design.v tb.v\n${a.compile_log}`, a.sim_log && `$ vvp a.out\n${a.sim_log}`]
+    .filter(Boolean)
+    .join('\n\n');
   return (
     <pre className="code log">
       <code>
-        {(text || 'No output.').split('\n').map((l, i) => (
-          <span key={i} className={/FAIL|error|syntax|give up/i.test(l) ? 'log-bad' : /PASS/.test(l) ? 'log-good' : l.startsWith('$') ? 'log-cmd' : undefined}>
+        {(text || t('No output.')).split('\n').map((l, i) => (
+          <span
+            key={i}
+            className={
+              /FAIL|error|syntax|give up/i.test(l) ? 'log-bad' : /PASS/.test(l) ? 'log-good' : l.startsWith('$') ? 'log-cmd' : undefined
+            }
+          >
             {l || ' '}
             {'\n'}
           </span>
@@ -132,18 +141,26 @@ function AttemptRow({ a, prev, open, fresh, onToggle }: CardProps) {
       </span>
       <div className="attempt-card">
         <button className="attempt-head" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
-          <span className="attempt-no">Attempt {a.attempt}</span>
-          <span className={`pill ${a.passed ? 'pill-pos' : 'pill-neg'}`}>{KIND_LABEL[h.kind]}</span>
-          <span className="attempt-headline">{h.text}</span>
+          <span className="attempt-no">
+            {t('Attempt')} {a.attempt}
+          </span>
+          <span className={`pill ${a.passed ? 'pill-pos' : 'pill-neg'}`}>{message(KIND_LABEL[h.kind])}</span>
+          <span className="attempt-headline">{attemptSummary(a)}</span>
           {a.duration_s !== undefined && <span className="attempt-time num">{a.duration_s.toFixed(1)} s</span>}
           <span className="chev" aria-hidden="true" />
         </button>
         {open && (
           <div className="attempt-body" id={bodyId}>
-            <div className="tabs" role="tablist" aria-label={`Attempt ${a.attempt} details`}>
+            <div className="tabs" role="tablist" aria-label={t('Attempt {0} details', [a.attempt])}>
               {tabs.map((t) => (
-                <button key={t.k} role="tab" aria-selected={tab === t.k} className={tab === t.k ? 'tab on' : 'tab'} onClick={() => setTab(t.k)}>
-                  {t.label}
+                <button
+                  key={t.k}
+                  role="tab"
+                  aria-selected={tab === t.k}
+                  className={tab === t.k ? 'tab on' : 'tab'}
+                  onClick={() => setTab(t.k)}
+                >
+                  {message(t.label)}
                 </button>
               ))}
             </div>
@@ -199,16 +216,29 @@ export function RepairTimeline({ attempts, running, maxAttempts = 4, scripted = 
   return (
     <ol className="timeline">
       {sorted.map((a, i) => (
-        <AttemptFragment key={a.attempt} a={a} prev={sorted[i - 1]} open={openSet.has(a.attempt)} fresh={freshNo === a.attempt} onToggle={() => toggle(a.attempt)} handoff={!a.passed && (i < sorted.length - 1 || showPending)} scripted={scripted} />
+        <AttemptFragment
+          key={a.attempt}
+          a={a}
+          prev={sorted[i - 1]}
+          open={openSet.has(a.attempt)}
+          fresh={freshNo === a.attempt}
+          onToggle={() => toggle(a.attempt)}
+          handoff={!a.passed && (i < sorted.length - 1 || showPending)}
+          scripted={scripted}
+        />
       ))}
       {showPending && (
         <li className="attempt pending" aria-live="polite">
           <span className="attempt-node" aria-hidden="true" />
           <div className="attempt-card">
             <div className="attempt-head static">
-              <span className="attempt-no">Attempt {sorted.length + 1}</span>
-              <span className="pill pill-neutral">{sorted.length === 0 ? 'Writing' : 'Repairing'}</span>
-              <span className="attempt-headline muted">{sorted.length === 0 ? 'Writing design.v and tb.v' : 'Rewriting design.v from the error above'}</span>
+              <span className="attempt-no">
+                {t('Attempt')} {sorted.length + 1}
+              </span>
+              <span className="pill pill-neutral">{sorted.length === 0 ? t('Writing') : t('Repairing')}</span>
+              <span className="attempt-headline muted">
+                {sorted.length === 0 ? t('Writing design.v and tb.v') : t('Rewriting design.v from the error above')}
+              </span>
             </div>
             <span className="working-bar" aria-hidden="true" />
           </div>
@@ -223,12 +253,15 @@ function AttemptFragment({ handoff, scripted, ...p }: CardProps & { handoff: boo
     <>
       <AttemptRow {...p} />
       {handoff && (
-        <li className={`handoff${p.fresh ? ' fresh' : ''}`} aria-label={`Error from attempt ${p.a.attempt} sent back to the code model`}>
+        <li
+          className={`handoff${p.fresh ? ' fresh' : ''}`}
+          aria-label={t('Error from attempt {0} sent back to the code model', [p.a.attempt])}
+        >
           <IconReturn size={14} />
           <span>
             {scripted
-              ? `In this sample, the error goes back to the code model for attempt ${p.a.attempt + 1}`
-              : `Error sent back to the code model for attempt ${p.a.attempt + 1}`}
+              ? t('In this sample, the error goes back to the code model for attempt {0}', [p.a.attempt + 1])
+              : t('Error sent back to the code model for attempt {0}', [p.a.attempt + 1])}
           </span>
         </li>
       )}

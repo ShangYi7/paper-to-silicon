@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // 虛擬開發板（畫面）：8 顆 LED、2 位七段顯示器、4 顆按鍵、reset。
 // 模擬邏輯全部在 lib/useBoardSim；這裡只負責畫與接收輸入。
 // 整塊板子是 data-ui 的「真實介面片段」，所以可以有自己的材質：防焊綠漆、銅箔、絲印、LED 光暈。
@@ -139,7 +140,7 @@ function Switch({ x, y, label, sub, hint, danger, disabled, onPress }: SwitchPro
       className={`switch${down ? ' down' : ''}${danger ? ' danger' : ''}${disabled ? ' disabled' : ''}`}
       role="button"
       tabIndex={disabled ? -1 : 0}
-      aria-label={`${label}${sub ? ` (${sub})` : ''}, key ${hint}`}
+      aria-label={t('{0}{1}, key {2}', [label, sub ? ` (${sub})` : '', hint])}
       aria-disabled={disabled}
       onPointerDown={(e) => {
         if (e.button !== 0 || disabled) return;
@@ -150,10 +151,14 @@ function Switch({ x, y, label, sub, hint, danger, disabled, onPress }: SwitchPro
     >
       <rect x={x - 50} y={y - 52} width={100} height={112} rx={8} className="sw-hit" />
       {[-1, 1].map((sx) =>
-        [-1, 1].map((sy) => <rect key={`${sx}${sy}`} x={x + sx * 21 - 3} y={y + sy * 13 - 2} width={6} height={4} rx={1} className="sw-leg" />),
+        [-1, 1].map((sy) => (
+          <rect key={`${sx}${sy}`} x={x + sx * 21 - 3} y={y + sy * 13 - 2} width={6} height={4} rx={1} className="sw-leg" />
+        )),
       )}
       <rect x={x - 18} y={y - 18} width={36} height={36} rx={4} className="sw-base" />
-      {[-1, 1].map((sx) => [-1, 1].map((sy) => <circle key={`d${sx}${sy}`} cx={x + sx * 13} cy={y + sy * 13} r={1.6} className="sw-dot" />))}
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sy) => <circle key={`d${sx}${sy}`} cx={x + sx * 13} cy={y + sy * 13} r={1.6} className="sw-dot" />),
+      )}
       <g className="sw-cap-g">
         <circle cx={x} cy={y + 1.5} r={12} className="sw-cap-side" />
         <circle cx={x} cy={y} r={12} className="sw-cap" />
@@ -237,7 +242,7 @@ export function DevBoard({ spec, sim, enabled }: Props) {
 
   return (
     <div className={`devboard${enabled ? '' : ' off'}`} data-ui="dev-board">
-      <svg viewBox="0 0 720 470" className="pcb" role="group" aria-label={`Virtual board running ${spec.name}`}>
+      <svg viewBox="0 0 720 470" className="pcb" role="group" aria-label={t('Virtual board running {0}', [spec.name])}>
         <defs>
           <filter id="b-glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="3" />
@@ -356,7 +361,16 @@ export function DevBoard({ spec, sim, enabled }: Props) {
 
         {/* 按鍵 */}
         {[0, 1, 2, 3].map((i) => (
-          <Switch key={i} x={btnX(i)} y={386} label={`BTN${i}`} sub={labels.btn[i] ?? ''} hint={String(i + 1)} disabled={!enabled} onPress={() => press(i)} />
+          <Switch
+            key={i}
+            x={btnX(i)}
+            y={386}
+            label={`BTN${i}`}
+            sub={labels.btn[i] ?? ''}
+            hint={String(i + 1)}
+            disabled={!enabled}
+            onPress={() => press(i)}
+          />
         ))}
         <Switch x={140} y={386} label="RESET" sub="rst" hint="R" danger disabled={!enabled} onPress={reset} />
       </svg>
@@ -368,11 +382,17 @@ export function DevBoard({ spec, sim, enabled }: Props) {
 function TouchKeys({ spec, sim, enabled }: { spec: DesignSpec; sim: BoardSim; enabled: boolean }) {
   const labels = pinLabels(spec);
   return (
-    <div className="touch-keys" role="group" aria-label="Board buttons">
+    <div className="touch-keys" role="group" aria-label={t('Board buttons')}>
       {[0, 1, 2, 3].map((i) => (
-        <button key={i} className="tkey" disabled={!enabled} onPointerDown={(e) => (e.preventDefault(), sim.press(i))} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sim.press(i))}>
+        <button
+          key={i}
+          className="tkey"
+          disabled={!enabled}
+          onPointerDown={(e) => (e.preventDefault(), sim.press(i))}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sim.press(i))}
+        >
           <span className="tkey-name">BTN{i}</span>
-          <span className="tkey-sig">{labels.btn[i] ?? 'unused'}</span>
+          <span className="tkey-sig">{labels.btn[i] ?? t('unused')}</span>
         </button>
       ))}
     </div>
@@ -383,31 +403,53 @@ function TouchKeys({ spec, sim, enabled }: { spec: DesignSpec; sim: BoardSim; en
 export function BoardControls({ sim, enabled, spec }: { sim: BoardSim; enabled: boolean; spec: DesignSpec }) {
   return (
     <>
-    <TouchKeys spec={spec} sim={sim} enabled={enabled} />
-    <div className="board-controls">
-      <div className="bc-group">
-        <button className="btn icon" onClick={() => sim.setPlaying((p) => !p)} disabled={!enabled} aria-label={sim.playing ? 'Pause clock' : 'Run clock'}>
-          {sim.playing ? <IconPause /> : <IconPlay />}
-        </button>
-        <button className="btn icon" onClick={sim.step} disabled={!enabled} aria-label="Step one cycle">
-          <IconStep />
-        </button>
-        <button className="btn icon" onClick={sim.reset} disabled={!enabled} aria-label="Reset board">
-          <IconReset />
-        </button>
-      </div>
-      <div className="seg-ctl" role="radiogroup" aria-label="Clock speed">
-        {SPEEDS.map((s) => (
-          <button key={s} role="radio" aria-checked={sim.speed === s} className={sim.speed === s ? 'on' : undefined} onClick={() => sim.setSpeed(s)} disabled={!enabled}>
-            {s} Hz
+      <TouchKeys spec={spec} sim={sim} enabled={enabled} />
+      <div className="board-controls">
+        <div className="bc-group">
+          <button
+            className="btn icon"
+            onClick={() => sim.setPlaying((p) => !p)}
+            disabled={!enabled}
+            aria-label={sim.playing ? t('Pause clock') : t('Run clock')}
+          >
+            {sim.playing ? <IconPause /> : <IconPlay />}
           </button>
-        ))}
+          <button className="btn icon" onClick={sim.step} disabled={!enabled} aria-label={t('Step one cycle')}>
+            <IconStep />
+          </button>
+          <button className="btn icon" onClick={sim.reset} disabled={!enabled} aria-label={t('Reset board')}>
+            <IconReset />
+          </button>
+        </div>
+        <div className="seg-ctl" role="radiogroup" aria-label={t('Clock speed')}>
+          {SPEEDS.map((s) => (
+            <button
+              key={s}
+              role="radio"
+              aria-checked={sim.speed === s}
+              className={sim.speed === s ? 'on' : undefined}
+              onClick={() => sim.setSpeed(s)}
+              disabled={!enabled}
+            >
+              {s} Hz
+            </button>
+          ))}
+        </div>
+        <label className="scrub">
+          <span className="scrub-label num">
+            {t('Cycle')} {sim.cursor}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={sim.horizon - 1}
+            value={sim.cursor}
+            onChange={(e) => sim.setCursor(Number(e.target.value))}
+            disabled={!enabled}
+            aria-label={t('Clock cycle')}
+          />
+        </label>
       </div>
-      <label className="scrub">
-        <span className="scrub-label num">Cycle {sim.cursor}</span>
-        <input type="range" min={0} max={sim.horizon - 1} value={sim.cursor} onChange={(e) => sim.setCursor(Number(e.target.value))} disabled={!enabled} aria-label="Clock cycle" />
-      </label>
-    </div>
     </>
   );
 }

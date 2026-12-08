@@ -1,3 +1,4 @@
+import { t, message } from '../i18n';
 // 上傳 sketch：拖放、點選、貼上，手機上可以直接拍照
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconUpload } from './Icons';
@@ -59,16 +60,27 @@ export function DropPanel({ onFile, disabled }: Props) {
         <span className="drop-icon" aria-hidden="true">
           <IconUpload size={20} />
         </span>
-        <p className="drop-title">Drop a photo of a state machine</p>
-        <p className="drop-sub">Circles for states, arrows labelled with conditions, outputs written inside each state. Paste from the clipboard works too.</p>
+        <p className="drop-title">{t('Drop a photo of a state machine')}</p>
+        <p className="drop-sub">
+          {t('Circles for states, arrows labelled with conditions, outputs written inside each state. Paste from the clipboard works too.')}
+        </p>
         <button className="btn primary" onClick={() => input.current?.click()} disabled={disabled}>
-          Choose photo
+          {t('Choose photo')}{' '}
         </button>
-        <input ref={input} type="file" accept="image/*" capture="environment" disabled={disabled} onChange={(e) => accept(e.target.files?.[0])} className="visually-hidden" tabIndex={-1} />
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={disabled}
+          onChange={(e) => accept(e.target.files?.[0])}
+          className="visually-hidden"
+          tabIndex={-1}
+        />
       </div>
       {err && (
         <p className="field-error" role="alert">
-          {err}
+          {message(err)}
         </p>
       )}
     </div>

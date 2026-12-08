@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // 淺色 / 深色切換；預設跟隨系統，選擇會記在 localStorage
 import { useEffect, useState } from 'react';
 import { IconMoon, IconSun } from './Icons';
@@ -33,11 +34,14 @@ export function ThemeToggle() {
     }
   }, [theme]);
 
-  const isDark =
-    theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   return (
-    <button className="btn icon" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+    <button
+      className="btn icon"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-label={isDark ? t('Switch to light theme') : t('Switch to dark theme')}
+    >
       {isDark ? <IconSun /> : <IconMoon />}
     </button>
   );

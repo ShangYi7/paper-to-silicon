@@ -25,7 +25,14 @@ describe('fsm layout', () => {
     // 6 個狀態的環 + 兩條不交叉的弦，順序打亂後仍應找到 0 交叉
     const states = ['S0', 'S3', 'S1', 'S4', 'S2', 'S5'];
     const pairs: [string, string][] = [
-      ['S0', 'S1'], ['S1', 'S2'], ['S2', 'S3'], ['S3', 'S4'], ['S4', 'S5'], ['S5', 'S0'], ['S0', 'S2'], ['S3', 'S5'],
+      ['S0', 'S1'],
+      ['S1', 'S2'],
+      ['S2', 'S3'],
+      ['S3', 'S4'],
+      ['S4', 'S5'],
+      ['S5', 'S0'],
+      ['S0', 'S2'],
+      ['S3', 'S5'],
     ];
     expect(bestCircularOrder(states, 'S0', pairs).crossings).toBe(0);
   });
@@ -101,24 +108,54 @@ describe('runFacts', () => {
     expect(attemptHeadline(recordedAttempts[0])).toEqual({ kind: 'sim', text: 'FAIL 13 of 31 checks mismatched' });
   });
   it('states the one-line fix in the finding', () => {
-    const run = { phase: 'done', passed: true, attempts: recordedAttempts, visited: [], warnings: [], stageLog: [], stageAttempt: 2 } as RunState;
+    const run = {
+      phase: 'done',
+      passed: true,
+      attempts: recordedAttempts,
+      visited: [],
+      warnings: [],
+      stageLog: [],
+      stageAttempt: 2,
+    } as RunState;
     const f = runFinding(run);
     expect(f.text).toBe('Passed on attempt 2. The last fix changed one line:');
     expect(f.change).toEqual({ from: 'YELLOW: next_state = GREEN;', to: 'YELLOW: next_state = RED;' });
   });
   it('does not say "Repairing" once the last attempt passed but done has not arrived', () => {
-    const run = { phase: 'running', spec: sharedSpec as DesignSpec, attempts: recordedAttempts, visited: [], warnings: [], stageLog: [], stageAttempt: 2 } as RunState;
+    const run = {
+      phase: 'running',
+      spec: sharedSpec as DesignSpec,
+      attempts: recordedAttempts,
+      visited: [],
+      warnings: [],
+      stageLog: [],
+      stageAttempt: 2,
+    } as RunState;
     const t = runFinding(run).text;
-    expect(t).toBe('Attempt 2 passed: PASS all 31 checks. Finishing up.');
+    expect(t).toBe('Attempt 2 passed. Finishing up.');
   });
-  it('does not double the period when a log line already ends with one', () => {
-    const failed = { ...recordedAttempts[0], passed: false, failure_stage: 'compile', compile_log: 'design.v:12: error: bad continuous assignment.\n', sim_log: '' } as AttemptEvent;
-    const run = { phase: 'running', spec: sharedSpec as DesignSpec, attempts: [failed], visited: [], warnings: [], stageLog: [], stageAttempt: 1 } as RunState;
-    expect(runFinding(run).text).toBe('Attempt 1: design.v:12: error: bad continuous assignment. Repairing.');
+  it('原始編譯錯誤只保留在技術日誌，摘要使用介面訊息', () => {
+    const failed = {
+      ...recordedAttempts[0],
+      passed: false,
+      failure_stage: 'compile',
+      compile_log: 'design.v:12: error: bad continuous assignment.\n',
+      sim_log: '',
+    } as AttemptEvent;
+    const run = {
+      phase: 'running',
+      spec: sharedSpec as DesignSpec,
+      attempts: [failed],
+      visited: [],
+      warnings: [],
+      stageLog: [],
+      stageAttempt: 1,
+    } as RunState;
+    expect(runFinding(run).text).toBe('Attempt 1 failed. Repairing.');
   });
   it('reports a stopped run without a change', () => {
     const run = { phase: 'error', error: 'boom', attempts: [], visited: [], warnings: [], stageLog: [], stageAttempt: 1 } as RunState;
-    expect(runFinding(run)).toEqual({ text: 'The run stopped: boom' });
+    expect(runFinding(run)).toEqual({ text: 'The run stopped.' });
   });
 });
 

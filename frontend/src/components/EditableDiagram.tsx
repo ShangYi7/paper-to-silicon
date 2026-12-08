@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // 可編輯的狀態圖：點箭頭 = 反轉方向，點標籤 = 改條件，點 state = 改名／設 reset／輸出值。
 // 版面沿用 lib/fsmLayout（跟唯讀的 StateDiagram 同一套），這裡只多了點擊區、選取與錯誤標示。
 import { useId, useMemo, type KeyboardEvent, type ReactNode } from 'react';
@@ -65,14 +66,23 @@ export function EditableDiagram(p: Props) {
         className="state-diagram editable"
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
         role="group"
-        aria-label={`Editable state diagram: ${spec.states.length} states, ${layout.edges.length} arrows`}
+        aria-label={t('Editable state diagram: {0} states, {1} arrows', [spec.states.length, layout.edges.length])}
         onClick={(e) => {
           if (e.target === e.currentTarget) p.onBackground();
         }}
       >
         <defs>
           {['base', 'sel', 'bad'].map((k) => (
-            <marker key={k} id={marker(k)} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker
+              key={k}
+              id={marker(k)}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
               <path d="M0 0 L10 5 L0 10 z" className={`sd-head ed-head-${k}`} />
             </marker>
           ))}
@@ -94,24 +104,24 @@ export function EditableDiagram(p: Props) {
                   className="ed-hit"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Arrow ${e.from} to ${e.to}. Press to flip its direction.`}
+                  aria-label={t('Arrow {0} to {1}. Press to flip its direction.', [e.from, e.to])}
                   onClick={() => p.onFlip(e.from, e.to)}
                   onKeyDown={onEnter(() => p.onFlip(e.from, e.to))}
                 >
-                  <title>Flip direction</title>
+                  <title>{t('Flip direction')}</title>
                 </path>
               )}
               <g
                 className="ed-label"
                 role="button"
                 tabIndex={0}
-                aria-label={`Condition ${e.label} on ${e.from} to ${e.to}. Press to edit.`}
+                aria-label={t('Condition {0} on {1} to {2}. Press to edit.', [e.label === 'always' ? t('always') : e.label, e.from, e.to])}
                 onClick={() => p.onSelectEdge(e.from, e.to)}
                 onKeyDown={onEnter(() => p.onSelectEdge(e.from, e.to))}
               >
                 <rect x={e.labelX - w / 2} y={e.labelY - 10} width={w} height={20} rx={4} className="sd-label-bg ed-label-bg" />
                 <text x={e.labelX} y={e.labelY + 4} textAnchor="middle" className="sd-label">
-                  {e.label}
+                  {e.label === 'always' ? t('always') : e.label}
                 </text>
               </g>
             </g>
@@ -120,9 +130,12 @@ export function EditableDiagram(p: Props) {
 
         {layout.reset && (
           <g className="sd-reset">
-            <path d={`M${layout.reset.x1} ${layout.reset.y1} L${layout.reset.x2} ${layout.reset.y2}`} markerEnd={`url(#${marker('base')})`} />
+            <path
+              d={`M${layout.reset.x1} ${layout.reset.y1} L${layout.reset.x2} ${layout.reset.y2}`}
+              markerEnd={`url(#${marker('base')})`}
+            />
             <text x={layout.reset.tx} y={layout.reset.ty} textAnchor="middle">
-              reset
+              {t('reset')}{' '}
             </text>
           </g>
         )}
@@ -140,7 +153,11 @@ export function EditableDiagram(p: Props) {
               className={cls}
               role="button"
               tabIndex={0}
-              aria-label={`State ${nd.name}${nd.name === spec.reset_state ? ', reset state' : ''}${warn ? ', unreachable' : ''}. Press to edit.`}
+              aria-label={t('State {0}{1}{2}. Press to edit.', [
+                nd.name,
+                nd.name === spec.reset_state ? t(', reset state') : '',
+                warn ? t(', unreachable') : '',
+              ])}
               onClick={() => p.onSelectState(nd.name)}
               onKeyDown={onEnter(() => p.onSelectState(nd.name))}
             >

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 // DesignSpec 狀態圖（自製 SVG）。版面由 lib/fsmLayout 計算，這裡只負責畫。
 import { useId, useMemo } from 'react';
 import type { DesignSpec } from '../types';
@@ -30,7 +31,12 @@ export function StateDiagram({ spec, active, compact }: Props) {
       className="state-diagram"
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       role="img"
-      aria-label={`State diagram of ${spec.name}: ${spec.states.length} states, ${spec.transitions.length} transitions${active ? `, now in ${active}` : ''}`}
+      aria-label={t('State diagram of {0}: {1} states, {2} transitions{3}', [
+        spec.name,
+        spec.states.length,
+        spec.transitions.length,
+        active ? t(', now in {0}', [active]) : '',
+      ])}
     >
       <defs>
         <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -49,7 +55,7 @@ export function StateDiagram({ spec, active, compact }: Props) {
             <path d={e.d} markerEnd={`url(#${hot ? hotId : markerId})`} />
             <rect x={e.labelX - w / 2} y={e.labelY - 9} width={w} height={18} rx={4} className="sd-label-bg" />
             <text x={e.labelX} y={e.labelY + 4} textAnchor="middle" className="sd-label">
-              {e.label}
+              {e.label === 'always' ? t('always') : e.label}
             </text>
           </g>
         );
@@ -59,7 +65,7 @@ export function StateDiagram({ spec, active, compact }: Props) {
         <g className="sd-reset">
           <path d={`M${layout.reset.x1} ${layout.reset.y1} L${layout.reset.x2} ${layout.reset.y2}`} markerEnd={`url(#${markerId})`} />
           <text x={layout.reset.tx} y={layout.reset.ty} textAnchor="middle">
-            reset
+            {t('reset')}{' '}
           </text>
         </g>
       )}

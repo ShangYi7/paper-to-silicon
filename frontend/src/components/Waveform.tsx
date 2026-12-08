@@ -1,3 +1,4 @@
+import { t, message, useLocale } from '../i18n';
 // WaveDrom 波形：GET /api/runs/{id}/vcd 回傳的 WaveJSON
 // WaveDrom 產生的是 onml 樹（JSON 陣列），這裡直接轉成 React 元素，不用 innerHTML。
 // 它內建的 <style> 換成下面的 WAVE_CSS：顏色改用主題變數（不用 invert filter）。
@@ -26,7 +27,12 @@ const WAVE_CSS = [
   '.WaveDrom .info{fill:var(--data)}',
 ].join('');
 
-const RENAME: Record<string, string> = { class: 'className', 'xlink:href': 'xlinkHref', 'xml:space': 'xmlSpace', 'xmlns:xlink': 'xmlnsXlink' };
+const RENAME: Record<string, string> = {
+  class: 'className',
+  'xlink:href': 'xlinkHref',
+  'xml:space': 'xmlSpace',
+  'xmlns:xlink': 'xmlnsXlink',
+};
 
 /** "a:b;c-d:e" → { a: 'b', cD: 'e' } */
 function styleObject(s: string): Record<string, string> {
@@ -34,7 +40,10 @@ function styleObject(s: string): Record<string, string> {
   for (const part of s.split(';')) {
     const i = part.indexOf(':');
     if (i < 0) continue;
-    const k = part.slice(0, i).trim().replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+    const k = part
+      .slice(0, i)
+      .trim()
+      .replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
     let v = part.slice(i + 1).trim();
     // WaveDrom 的白色底板改成跟著主題的 sheet 色
     if (k === 'fill' && /^(white|#fff|#ffffff)$/i.test(v)) v = 'var(--sheet)';
@@ -64,7 +73,8 @@ function toReact(node: unknown, key: number): ReactNode {
 function cycleCount(wave: WaveJson): number {
   let n = 0;
   for (const s of wave.signal) {
-    if (s && typeof s === 'object' && 'wave' in s && typeof (s as { wave: unknown }).wave === 'string') n = Math.max(n, (s as { wave: string }).wave.length);
+    if (s && typeof s === 'object' && 'wave' in s && typeof (s as { wave: unknown }).wave === 'string')
+      n = Math.max(n, (s as { wave: string }).wave.length);
   }
   return n;
 }
@@ -76,6 +86,7 @@ interface Props {
 }
 
 export function Waveform({ wave, error, onRetry }: Props) {
+  const locale = useLocale();
   const [fit, setFit] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -84,12 +95,18 @@ export function Waveform({ wave, error, onRetry }: Props) {
     if (!wave) return undefined;
     try {
       const cfg = { hscale: 2, ...((wave.config as object) ?? {}) };
-      const tree = wavedrom.renderAny(0, { ...wave, config: cfg }, wavedrom.waveSkin) as Onml;
+      // NOTE: 只翻譯已知的波形標題，訊號名稱、資料值與原始 WaveJSON 均保留。
+      const header = wave.head;
+      const localized =
+        header && typeof header === 'object' && 'text' in header && typeof header.text === 'string'
+          ? { ...wave, head: { ...header, text: message(header.text, locale) } }
+          : wave;
+      const tree = wavedrom.renderAny(0, { ...localized, config: cfg }, wavedrom.waveSkin) as Onml;
       return { svg: toReact(tree, 0), cycles: cycleCount(wave), err: undefined };
     } catch (e) {
       return { svg: null, cycles: 0, err: `Could not draw the waveform: ${e instanceof Error ? e.message : String(e)}` };
     }
-  }, [wave]);
+  }, [wave, locale]);
 
   // 量測是否需要橫向捲動，決定要不要顯示「滑動看全部」提示
   useEffect(() => {
@@ -105,16 +122,16 @@ export function Waveform({ wave, error, onRetry }: Props) {
   if (error)
     return (
       <div className="block-msg" role="alert">
-        <p>{error}</p>
+        <p>{t('Could not load the waveform. Please retry.')}</p>
         {onRetry && (
           <button className="btn" onClick={onRetry}>
-            Retry
+            {t('Retry')}{' '}
           </button>
         )}
       </div>
     );
-  if (!drawn) return <div className="skel skel-wave" aria-label="Loading waveform" />;
-  if (drawn.err) return <p className="block-msg">{drawn.err}</p>;
+  if (!drawn) return <div className="skel skel-wave" aria-label={t('Loading waveform')} />;
+  if (drawn.err) return <p className="block-msg">{t('Could not draw the waveform.')}</p>;
 
   return (
     <div className="wave-wrap">
@@ -122,22 +139,27 @@ export function Waveform({ wave, error, onRetry }: Props) {
         <span className="wave-hint" aria-live="polite">
           {overflow && !fit ? (
             <>
-              <span className="kbd-only">Scroll sideways to see all {drawn.cycles} cycles</span>
-              <span className="touch-only">Swipe to see all {drawn.cycles} cycles</span>
+              <span className="kbd-only">{t('Scroll sideways to see all {0} cycles', [drawn.cycles])}</span>
+              <span className="touch-only">{t('Swipe to see all {0} cycles', [drawn.cycles])}</span>
             </>
           ) : (
-            `${drawn.cycles} cycles`
+            t('{0} cycles', [drawn.cycles])
           )}
         </span>
         {/* 波形本來就放得下時，「Fit to width」按了不會有變化，不顯示 */}
         {(overflow || fit) && (
           <button className={`btn small${fit ? ' on' : ''}`} aria-pressed={fit} onClick={() => setFit((f) => !f)}>
             <IconFit size={14} />
-            Fit to width
+            {t('Fit to width')}{' '}
           </button>
         )}
       </div>
-      <div ref={frame} className={`wave${fit ? ' fit' : ''}${overflow && !fit ? ' scrolls' : ''}`} tabIndex={overflow && !fit ? 0 : -1} aria-label="Testbench waveform">
+      <div
+        ref={frame}
+        className={`wave${fit ? ' fit' : ''}${overflow && !fit ? ' scrolls' : ''}`}
+        tabIndex={overflow && !fit ? 0 : -1}
+        aria-label={t('Testbench waveform')}
+      >
         {drawn.svg}
       </div>
     </div>

@@ -15,3 +15,6 @@ backend/.gpu.lock
 
 .taste-skill/
 .impeccable/
+
+# NOTE: 瀏覽器驗證的暫存快照留在本機，交接證據放入 docs/verification。
+/.playwright-mcp/

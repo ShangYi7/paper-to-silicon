@@ -1,3 +1,4 @@
+import { t, message } from '../i18n';
 // 板子區塊：useBoardSim（即時預測 + 批次送後端確認）接上板子畫面、狀態圖與 stimulus 紀錄
 import type { RunClient } from '../lib/api';
 import type { DesignSpec } from '../types';
@@ -19,23 +20,23 @@ function StatusLine({ sim, mode }: { sim: BoardSim; mode: 'live' | 'mock' }) {
       return (
         <p className="sim-status ok" aria-live="polite">
           <span className="dot" aria-hidden="true" />
-          Matches the {source} on cycles 0 to {Math.max(0, sim.checkedCycles - 1)}
+          {t('Matches the {0} on cycles 0 to {1}', [message(source), Math.max(0, sim.checkedCycles - 1)])}
         </p>
       );
     case 'mismatch':
       return (
         <p className="sim-status bad" role="status">
           <span className="dot" aria-hidden="true" />
-          The {source} differs from the drawn spec at cycle {sim.mismatchAt}. The board shows the simulation.
+          {t('The {0} differs from the drawn spec at cycle {1}. The board shows the simulation.', [message(source), sim.mismatchAt ?? 0])}
         </p>
       );
     case 'error':
       return (
         <div className="sim-status bad" role="alert">
           <span className="dot" aria-hidden="true" />
-          <span>Simulator request failed: {sim.error}. The board is running the spec model meanwhile.</span>
+          <span>{t('Simulator request failed. The board is running the spec model meanwhile.')}</span>
           <button className="btn small" onClick={sim.retry}>
-            Retry
+            {t('Retry')}{' '}
           </button>
         </div>
       );
@@ -43,7 +44,7 @@ function StatusLine({ sim, mode }: { sim: BoardSim; mode: 'live' | 'mock' }) {
       return (
         <p className="sim-status wait" aria-live="polite">
           <span className="dot" aria-hidden="true" />
-          {sim.inflight ? `Checking with the ${source}` : 'Waiting to send presses'}
+          {sim.inflight ? t('Checking with the {0}', [message(source)]) : t('Waiting to send presses')}
         </p>
       );
   }
@@ -59,7 +60,7 @@ export function BoardSection({ client, runId, spec, passed }: Props) {
     <section className="panel board-panel span-12" aria-labelledby="board-h">
       <div className="panel-head">
         <h2 id="board-h" className="panel-title">
-          Board
+          {t('Board')}{' '}
         </h2>
         {passed && <StatusLine sim={sim} mode={client.mode} />}
       </div>
@@ -69,28 +70,30 @@ export function BoardSection({ client, runId, spec, passed }: Props) {
           {passed ? (
             <BoardControls sim={sim} enabled={passed} spec={spec} />
           ) : (
-            <p className="block-msg">No attempt passed the testbench, so the board stays off.</p>
+            <p className="block-msg">{t('No attempt passed the testbench, so the board stays off.')}</p>
           )}
         </div>
         <aside className="board-side">
           <div className="side-block">
             <p className="side-label">
-              State <span className="state-now">{passed ? (sim.state ?? 'unknown') : 'off'}</span>
+              {t('State')} <span className="state-now">{passed ? (sim.state ?? t('unknown')) : t('off')}</span>
             </p>
             <StateDiagram spec={spec} active={passed ? sim.state : undefined} compact />
           </div>
           <div className="side-block">
-            <p className="side-label">Stimulus sent</p>
+            <p className="side-label">{t('Stimulus sent')}</p>
             {recent.length === 0 ? (
-              <p className="side-empty">No presses yet. <span className="kbd-only">Click a button on the board or press 1 to 4.</span>
-                <span className="touch-only">Tap a button on the board.</span></p>
+              <p className="side-empty">
+                {t('No presses yet.')} <span className="kbd-only">{t('Click a button on the board or press 1 to 4.')}</span>
+                <span className="touch-only">{t('Tap a button on the board.')}</span>
+              </p>
             ) : (
               <table className="stim">
                 <thead>
                   <tr>
-                    <th scope="col">Cycle</th>
-                    <th scope="col">Button</th>
-                    <th scope="col">Checked</th>
+                    <th scope="col">{t('Cycle')}</th>
+                    <th scope="col">{t('Button')}</th>
+                    <th scope="col">{t('Checked')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -104,7 +107,7 @@ export function BoardSection({ client, runId, spec, passed }: Props) {
                           {labels.btn[e.btn] && <span className="muted"> {labels.btn[e.btn]}</span>}
                         </td>
                         <td>
-                          <span className={`pill ${ok ? 'pill-pos' : 'pill-neutral'}`}>{ok ? 'Confirmed' : 'Pending'}</span>
+                          <span className={`pill ${ok ? 'pill-pos' : 'pill-neutral'}`}>{ok ? t('Confirmed') : t('Pending')}</span>
                         </td>
                       </tr>
                     );
@@ -112,7 +115,12 @@ export function BoardSection({ client, runId, spec, passed }: Props) {
                 </tbody>
               </table>
             )}
-            {sim.events.length > recent.length && <p className="side-empty">{sim.events.length - recent.length} earlier presses not shown</p>}
+            {sim.events.length > recent.length && (
+              <p className="side-empty">
+                {sim.events.length - recent.length}
+                {t('earlier presses not shown')}
+              </p>
+            )}
           </div>
         </aside>
       </div>

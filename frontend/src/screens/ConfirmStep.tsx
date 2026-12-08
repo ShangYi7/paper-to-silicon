@@ -1,3 +1,5 @@
+import { displaySource } from '../i18n/source';
+import { t, message, errorMessage } from '../i18n';
 // 確認步驟：照片旁邊放可編輯的狀態圖。使用者改到對了，按「Looks right, build it」才開始寫 Verilog。
 // 草稿存在 sessionStorage（以 run id 為 key），重新整理或離開再回來都還在；送出失敗也保留。
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -104,7 +106,7 @@ function CondEditor({
     <form className="ed-pop-body" onSubmit={submit}>
       <label className="ed-field">
         <span>
-          Condition for <b>{from}</b> to <b>{to}</b>
+          {t('Condition for')} <b>{from}</b> {t('to')} <b>{to}</b>
         </span>
         <input
           className={`ed-input mono${problem ? ' invalid' : ''}`}
@@ -119,22 +121,26 @@ function CondEditor({
         />
       </label>
       <p id="cond-help" className={problem ? 'ed-help bad' : 'ed-help'}>
-        {problem ?? (
+        {problem ? (
+          message(problem)
+        ) : (
           <>
-            Use input names with <code>!</code> <code>&amp;&amp;</code> <code>||</code>, or <code>1</code> for always.
+            {t('Use input names with')} <code>!</code> <code>&amp;&amp;</code> <code>||</code>
+            {t(', or')} <code>1</code>
+            {t('for always.')}{' '}
           </>
         )}
       </p>
       <div className="ed-pop-actions">
         <button type="submit" className="btn small primary">
-          Apply
+          {t('Apply')}{' '}
         </button>
         <button type="button" className="btn small" onClick={onFlip}>
           <IconReturn size={12} />
-          Flip
+          {t('Flip')}{' '}
         </button>
         <button type="button" className="btn small danger" onClick={onDelete}>
-          Delete arrow
+          {t('Delete arrow')}{' '}
         </button>
       </div>
     </form>
@@ -180,7 +186,7 @@ function StateEditor({
       }}
     >
       <label className="ed-field">
-        <span>State name</span>
+        <span>{t('State name')}</span>
         <input
           className={`ed-input mono${problem ? ' invalid' : ''}`}
           value={value}
@@ -193,7 +199,7 @@ function StateEditor({
           maxLength={LIMITS.name + 4}
         />
       </label>
-      {problem && <p className="ed-help bad">{problem}</p>}
+      {problem && <p className="ed-help bad">{message(problem)}</p>}
       {spec.outputs.length > 0 && (
         <div className="ed-outputs">
           {spec.outputs.map((o) => (
@@ -214,13 +220,13 @@ function StateEditor({
       )}
       <div className="ed-pop-actions">
         <button type="submit" className="btn small primary" disabled={!!problem}>
-          Apply
+          {t('Apply')}{' '}
         </button>
         <button type="button" className="btn small" onClick={onReset} disabled={spec.reset_state === name}>
-          {spec.reset_state === name ? 'Reset state' : 'Make reset state'}
+          {spec.reset_state === name ? t('Reset state') : t('Make reset state')}
         </button>
         <button type="button" className="btn small danger" onClick={onDelete}>
-          Delete state
+          {t('Delete state')}{' '}
         </button>
       </div>
     </form>
@@ -234,21 +240,21 @@ function SpecTable({ spec, issues, apply }: { spec: DesignSpec; issues: Issue[];
   return (
     <div className="ed-table-wrap">
       <table className="ed-table">
-        <caption className="visually-hidden">Transitions</caption>
+        <caption className="visually-hidden">{t('Transitions')}</caption>
         <thead>
           <tr>
-            <th scope="col">From</th>
-            <th scope="col" aria-label="Direction" />
-            <th scope="col">To</th>
-            <th scope="col">Condition</th>
-            <th scope="col" aria-label="Actions" />
+            <th scope="col">{t('From')}</th>
+            <th scope="col" aria-label={t('Direction')} />
+            <th scope="col">{t('To')}</th>
+            <th scope="col">{t('Condition')}</th>
+            <th scope="col" aria-label={t('Actions')} />
           </tr>
         </thead>
         <tbody>
           {edges.length === 0 && (
             <tr>
               <td colSpan={5} className="muted">
-                No arrows yet.
+                {t('No arrows yet.')}{' '}
               </td>
             </tr>
           )}
@@ -258,14 +264,14 @@ function SpecTable({ spec, issues, apply }: { spec: DesignSpec; issues: Issue[];
               <tr key={`${e.from}-${e.to}`} className={own.length ? 'bad' : undefined}>
                 <td className="mono">{e.from}</td>
                 <td aria-hidden="true" className="muted">
-                  to
+                  {t('to')}{' '}
                 </td>
                 <td className="mono">{e.to}</td>
                 <td>
                   <input
                     className={`ed-input mono${own.length ? ' invalid' : ''}`}
                     defaultValue={pairCond(spec, e.from, e.to)}
-                    aria-label={`Condition ${e.from} to ${e.to}`}
+                    aria-label={t('Condition {0} to {1}', [e.from, e.to])}
                     onBlur={(ev) => {
                       if (ev.target.value.trim() !== pairCond(spec, e.from, e.to)) apply(setEdgeCond(spec, e.from, e.to, ev.target.value));
                     }}
@@ -273,18 +279,26 @@ function SpecTable({ spec, issues, apply }: { spec: DesignSpec; issues: Issue[];
                   />
                   {own.map((i) => (
                     <span key={i.message} className="ed-help bad">
-                      {i.message}
+                      {message(i.message)}
                     </span>
                   ))}
                 </td>
                 <td className="ed-row-actions">
                   {e.from !== e.to && (
-                    <button className="btn small" onClick={() => apply(flipEdge(spec, e.from, e.to))} aria-label={`Flip ${e.from} to ${e.to}`}>
+                    <button
+                      className="btn small"
+                      onClick={() => apply(flipEdge(spec, e.from, e.to))}
+                      aria-label={t('Flip {0} to {1}', [e.from, e.to])}
+                    >
                       <IconReturn size={12} />
-                      Flip
+                      {t('Flip')}{' '}
                     </button>
                   )}
-                  <button className="btn small icon" onClick={() => apply(deleteEdge(spec, e.from, e.to))} aria-label={`Delete ${e.from} to ${e.to}`}>
+                  <button
+                    className="btn small icon"
+                    onClick={() => apply(deleteEdge(spec, e.from, e.to))}
+                    aria-label={t('Delete {0} to {1}', [e.from, e.to])}
+                  >
                     <IconX size={12} />
                   </button>
                 </td>
@@ -303,36 +317,46 @@ function AddArrowRow({ spec, apply }: { spec: DesignSpec; apply: (next: DesignSp
   const exists = spec.transitions.some((t) => t.from === from && t.to === to);
   return (
     <div className="ed-add-row">
-      <select className="ed-input" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="New arrow from">
+      <select className="ed-input" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t('New arrow from')}>
         {spec.states.map((s) => (
           <option key={s}>{s}</option>
         ))}
       </select>
-      <span className="muted">to</span>
-      <select className="ed-input" value={to} onChange={(e) => setTo(e.target.value)} aria-label="New arrow to">
+      <span className="muted">{t('to')}</span>
+      <select className="ed-input" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t('New arrow to')}>
         {spec.states.map((s) => (
           <option key={s}>{s}</option>
         ))}
       </select>
       <button className="btn small" disabled={!from || !to || from === to || exists} onClick={() => apply(addEdge(spec, from, to))}>
         <IconPlus size={12} />
-        Add arrow
+        {t('Add arrow')}{' '}
       </button>
-      {exists && <span className="ed-help">That arrow exists; edit its condition instead.</span>}
+      {exists && <span className="ed-help">{t('That arrow exists; edit its condition instead.')}</span>}
     </div>
   );
 }
 
 // ---------- 訊號 ----------
 
-function Ports({ spec, kind, issues, apply }: { spec: DesignSpec; kind: 'inputs' | 'outputs'; issues: Issue[]; apply: (n: DesignSpec) => void }) {
+function Ports({
+  spec,
+  kind,
+  issues,
+  apply,
+}: {
+  spec: DesignSpec;
+  kind: 'inputs' | 'outputs';
+  issues: Issue[];
+  apply: (n: DesignSpec) => void;
+}) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const taken = new Set([...spec.inputs, ...spec.outputs].map((p) => p.name));
   const problem = !name ? null : !IDENT.test(name) ? 'Letters, digits and _ only.' : taken.has(name) ? `${name} exists.` : null;
   return (
     <div className="ed-ports">
-      <span className="ed-ports-label">{kind === 'inputs' ? 'Inputs' : 'Outputs'}</span>
+      <span className="ed-ports-label">{kind === 'inputs' ? t('Inputs') : t('Outputs')}</span>
       {spec[kind].map((p: Port) => {
         const bad = issuesFor(issues, { kind: 'port', port: kind, name: p.name }).length > 0;
         return (
@@ -342,15 +366,15 @@ function Ports({ spec, kind, issues, apply }: { spec: DesignSpec; kind: 'inputs'
               className="ed-width"
               value={p.width}
               onChange={(e) => apply(setPortWidth(spec, kind, p.name, Number(e.target.value)))}
-              aria-label={`${p.name} width in bits`}
+              aria-label={t('{0} width in bits', [p.name])}
             >
               {Array.from({ length: 8 }, (_, i) => i + 1).map((w) => (
                 <option key={w} value={w}>
-                  {w} bit
+                  {w} {t('bit')}
                 </option>
               ))}
             </select>
-            <button className="ed-chip-x" onClick={() => apply(removePort(spec, kind, p.name))} aria-label={`Remove ${p.name}`}>
+            <button className="ed-chip-x" onClick={() => apply(removePort(spec, kind, p.name))} aria-label={t('Remove {0}', [p.name])}>
               <IconX size={10} />
             </button>
           </span>
@@ -372,20 +396,20 @@ function Ports({ spec, kind, issues, apply }: { spec: DesignSpec; kind: 'inputs'
             value={name}
             onChange={(e) => setName(e.target.value.trim())}
             onKeyDown={(e) => e.key === 'Escape' && setAdding(false)}
-            placeholder="name"
-            aria-label={`New ${kind.slice(0, -1)} name`}
+            placeholder={t('name')}
+            aria-label={t('New {0} name', [kind === 'inputs' ? t('Input') : t('Output')])}
             aria-invalid={!!problem}
             autoFocus
           />
           <button className="btn small" type="submit" disabled={!name || !!problem}>
-            Add
+            {t('Add')}{' '}
           </button>
-          {problem && <span className="ed-help bad">{problem}</span>}
+          {problem && <span className="ed-help bad">{message(problem)}</span>}
         </form>
       ) : (
         <button className="btn small ghost" onClick={() => setAdding(true)}>
           <IconPlus size={12} />
-          {kind === 'inputs' ? 'Input' : 'Output'}
+          {kind === 'inputs' ? t('Input') : t('Output')}
         </button>
       )}
     </div>
@@ -520,7 +544,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
     if (selection?.kind === 'edge' && selectedEdgeExists) {
       const { from, to } = selection;
       return (
-        <div className={`ed-pop ${side}`} style={style} role="dialog" aria-label={`Edit arrow ${from} to ${to}`}>
+        <div className={`ed-pop ${side}`} style={style} role="dialog" aria-label={t('Edit arrow {0} to {1}', [from, to])}>
           <CondEditor
             key={`${from}-${to}-${history.length}`}
             spec={draft}
@@ -540,7 +564,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
     if (selection?.kind === 'state' && selectedStateExists) {
       const { name } = selection;
       return (
-        <div className={`ed-pop ${side}`} style={style} role="dialog" aria-label={`Edit state ${name}`}>
+        <div className={`ed-pop ${side}`} style={style} role="dialog" aria-label={t('Edit state {0}', [name])}>
           <StateEditor
             key={`${name}-${history.length}`}
             spec={draft}
@@ -574,29 +598,33 @@ export function ConfirmStep({ client, run, onNew }: Props) {
     <section className="panel span-12 confirm" aria-labelledby="confirm-h">
       <div className="panel-head">
         <h2 id="confirm-h" className="panel-title">
-          {fromCorrectSpec ? 'Check the spec' : 'Check what the model read'}
+          {fromCorrectSpec ? t('Check the spec') : t('Check what the model read')}
         </h2>
         <span className="panel-meta num">
-          {edits === 0 ? 'No changes' : `${edits} ${edits === 1 ? 'change' : 'changes'}`}
-          {minutes !== undefined && ` · closes in ${minutes} min`}
+          {edits === 0 ? t('No changes') : t('{0} changes', [edits])}
+          {minutes !== undefined && t(' · closes in {0} min', [minutes])}
         </span>
       </div>
 
-      {run.confirmNote && <p className="note confirm-note">{run.confirmNote}</p>}
+      {run.confirmNote && <p className="note confirm-note">{message(run.confirmNote)}</p>}
       <div className="confirm-grid">
         <figure className="photo confirm-photo">
-          <img src={run.imageUrl} alt={`Uploaded sketch: ${run.sourceLabel ?? ''}`} />
-          <figcaption>{run.sourceLabel}</figcaption>
+          <img src={run.imageUrl} alt={t('Uploaded sketch: {0}', [displaySource(run) ?? ''])} />
+          <figcaption>{displaySource(run)}</figcaption>
         </figure>
 
         <div className="confirm-editor">
-          <div className="ed-toolbar" role="toolbar" aria-label="Spec tools">
-            <div className="seg" role="group" aria-label="View">
-              <button className={view === 'diagram' ? 'on' : undefined} aria-pressed={view === 'diagram'} onClick={() => setView('diagram')}>
-                Diagram
+          <div className="ed-toolbar" role="toolbar" aria-label={t('Spec tools')}>
+            <div className="seg" role="group" aria-label={t('View')}>
+              <button
+                className={view === 'diagram' ? 'on' : undefined}
+                aria-pressed={view === 'diagram'}
+                onClick={() => setView('diagram')}
+              >
+                {t('Diagram')}{' '}
               </button>
               <button className={view === 'table' ? 'on' : undefined} aria-pressed={view === 'table'} onClick={() => setView('table')}>
-                Table
+                {t('Table')}{' '}
               </button>
             </div>
             {view === 'diagram' && (
@@ -607,7 +635,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
                 onClick={() => (linking ? stopLinking() : (setSelection(null), setLinking(true)))}
               >
                 <IconPlus size={12} />
-                Arrow
+                {t('Arrow')}{' '}
               </button>
             )}
             <button
@@ -622,12 +650,12 @@ export function ConfirmStep({ client, run, onNew }: Props) {
               }}
             >
               <IconPlus size={12} />
-              State
+              {t('State')}{' '}
             </button>
             <span className="ed-toolbar-gap" />
             <button className="btn small" onClick={() => setHistory((h) => h.slice(0, -1))} disabled={edits === 0}>
               <IconReturn size={12} />
-              Undo
+              {t('Undo')}{' '}
             </button>
             <button
               className="btn small"
@@ -639,31 +667,36 @@ export function ConfirmStep({ client, run, onNew }: Props) {
               disabled={edits === 0}
             >
               <IconReset size={12} />
-              Start over
+              {t('Start over')}{' '}
             </button>
           </div>
 
           <p className="ed-hint" aria-live="polite">
             {linking
               ? linkFrom
-                ? `Arrow from ${linkFrom}: click the state it points to. Esc cancels.`
-                : 'Click the state the new arrow starts from. Esc cancels.'
+                ? t('Arrow from {0}: click the state it points to. Esc cancels.', [linkFrom])
+                : t('Click the state the new arrow starts from. Esc cancels.')
               : view === 'diagram'
-                ? 'Click an arrow to flip it, a label to change its condition, a state to rename it.'
-                : 'Edit conditions in place; flip or delete arrows from each row.'}
+                ? t('Click an arrow to flip it, a label to change its condition, a state to rename it.')
+                : t('Edit conditions in place; flip or delete arrows from each row.')}
           </p>
 
           {draft.states.length === 0 ? (
             <div className="ed-empty">
-              <p>No states left. Add one to start, or start a new run with a clearer photo.</p>
+              <p>{t('No states left. Add one to start, or start a new run with a clearer photo.')}</p>
               <button className="btn small" onClick={() => apply(addState(draft, 'IDLE'), 'Added state IDLE.')}>
                 <IconPlus size={12} />
-                State
+                {t('State')}{' '}
               </button>
             </div>
           ) : view === 'diagram' ? (
             <>
-              {draft.states.length >= TABLE_FROM && <p className="ed-help">With {draft.states.length} states the diagram gets crowded; the table is easier.</p>}
+              {draft.states.length >= TABLE_FROM && (
+                <p className="ed-help">
+                  {t('With')} {draft.states.length}
+                  {t('states the diagram gets crowded; the table is easier.')}
+                </p>
+              )}
               <EditableDiagram
                 spec={draft}
                 issues={issues}
@@ -696,16 +729,16 @@ export function ConfirmStep({ client, run, onNew }: Props) {
           </div>
 
           {(errors.length > 0 || warnings.length > 0 || serverIssues.length > 0) && (
-            <ul className="ed-issues" aria-label="Problems in the spec">
+            <ul className="ed-issues" aria-label={t('Problems in the spec')}>
               {errors.map((i) => (
                 <li key={`e-${i.message}`} className="bad">
                   <IconAlert size={14} />
                   <button className="link" onClick={() => issueTarget(i)}>
-                    {i.message}
+                    {message(i.message)}
                   </button>
                   {i.fix && (
-                    <button className="btn small" onClick={() => apply(i.fix!.apply(draft), `${i.fix!.label}.`)}>
-                      {i.fix.label}
+                    <button className="btn small" onClick={() => apply(i.fix!.apply(draft), i.fix!.label)}>
+                      {message(i.fix.label)}
                     </button>
                   )}
                 </li>
@@ -714,7 +747,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
                 <li key={`s-${i.path}-${i.message}`} className="bad">
                   <IconAlert size={14} />
                   <span>
-                    Backend: {i.message}
+                    {t('Backend:')} {t('The backend rejected this spec. Check the highlighted fields and try again.')}
                     {i.path && <code className="ed-path">{i.path}</code>}
                   </span>
                 </li>
@@ -723,7 +756,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
                 <li key={`w-${i.message}`} className="warn">
                   <IconAlert size={14} />
                   <button className="link" onClick={() => issueTarget(i)}>
-                    {i.message}
+                    {message(i.message)}
                   </button>
                 </li>
               ))}
@@ -733,41 +766,47 @@ export function ConfirmStep({ client, run, onNew }: Props) {
           {closed ? (
             <div className="alert" role="alert">
               <p>
-                <b>This run is closed.</b> {closed}
+                <b>{t('This run is closed.')}</b> {errorMessage(closed)}
               </p>
               <div className="alert-actions">
                 <button className="btn" onClick={onNew}>
-                  Start a new run
+                  {t('Start a new run')}{' '}
                 </button>
               </div>
             </div>
           ) : (
             <div className="ed-footer">
-              <button className="btn primary build-btn" onClick={submit} disabled={blocked || sending || !run.runId} aria-describedby="build-why">
+              <button
+                className="btn primary build-btn"
+                onClick={submit}
+                disabled={blocked || sending || !run.runId}
+                aria-describedby="build-why"
+              >
                 {sending ? (
-                  'Sending'
+                  t('Sending')
                 ) : (
                   <>
                     <IconCheck size={14} />
-                    Looks right, build it
+                    {t('Looks right, build it')}{' '}
                   </>
                 )}
               </button>
               <button className="btn ghost" onClick={cancel} disabled={sending}>
-                Cancel run
+                {t('Cancel run')}{' '}
               </button>
               <p id="build-why" className={`ed-footer-note${sendError ? ' bad' : ''}`} role={sendError ? 'alert' : undefined}>
-                {sendError ??
-                  (blocked
-                    ? `Fix ${errors.length === 1 ? 'the problem' : `${errors.length} problems`} above to build.`
+                {sendError
+                  ? errorMessage(sendError)
+                  : blocked
+                    ? t('Fix {0} above to build.', [errors.length === 1 ? t('the problem') : t('{0} problems', [errors.length])])
                     : edits === 0
-                      ? 'Nothing changed. The code model will build the spec as read.'
-                      : `The code model will build your edited spec.`)}
+                      ? t('Nothing changed. The code model will build the spec as read.')
+                      : t('The code model will build your edited spec.')}
               </p>
             </div>
           )}
           <p className="visually-hidden" aria-live="polite">
-            {announce}
+            {message(announce)}
           </p>
         </div>
       </div>

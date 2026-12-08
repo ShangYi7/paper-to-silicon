@@ -1,3 +1,5 @@
+import { displaySource } from './i18n/source';
+import { t, message, useLocale, setLocale } from './i18n';
 // App shell（framed sheet）：左側 sidebar + 上方 48px bar 共用一層淡綠灰底，工作區是一張白色 sheet。
 // 900px 以下外框收成 48px 頂欄，sidebar 改成全螢幕選單。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,28 +44,55 @@ function pushUrl(mut: (q: URLSearchParams) => void, force = false) {
 }
 
 function HealthLine({ mode, health }: { mode: 'live' | 'mock'; health: Health | null | undefined }) {
-  if (mode === 'mock') return <p className="health"><span>Recorded demo and sample data. The <a href="https://github.com/ShangYi7/paper-to-silicon#readme">full version uses local models</a>.</span></p>;
-  if (health === undefined) return <p className="health">Checking the backend</p>;
+  if (mode === 'mock')
+    return (
+      <p className="health">
+        <span>
+          {t('Recorded demo and sample data. The')}{' '}
+          <a href="https://github.com/ShangYi7/paper-to-silicon#readme">{t('full version uses local models')}</a>.
+        </span>
+      </p>
+    );
+  if (health === undefined) return <p className="health">{t('Checking the backend')}</p>;
   if (health === null)
     return (
       <p className="health bad">
         <span className="dot" aria-hidden="true" />
-        Backend not reachable
+        {t('Backend not reachable')}{' '}
       </p>
     );
   const missing = [!health.vision_model_ready && health.vision_model, !health.coder_model_ready && health.coder_model].filter(Boolean);
-  if (!health.iverilog) return <p className="health bad"><span className="dot" aria-hidden="true" />Icarus Verilog not found</p>;
-  if (!health.ollama) return <p className="health bad"><span className="dot" aria-hidden="true" />Ollama not running</p>;
-  if (missing.length) return <p className="health warn"><span className="dot" aria-hidden="true" />Model not pulled: {missing.join(', ')}</p>;
+  if (!health.iverilog)
+    return (
+      <p className="health bad">
+        <span className="dot" aria-hidden="true" />
+        {t('Icarus Verilog not found')}
+      </p>
+    );
+  if (!health.ollama)
+    return (
+      <p className="health bad">
+        <span className="dot" aria-hidden="true" />
+        {t('Ollama not running')}
+      </p>
+    );
+  if (missing.length)
+    return (
+      <p className="health warn">
+        <span className="dot" aria-hidden="true" />
+        {t('Model not pulled:')} {missing.join(', ')}
+      </p>
+    );
   return (
     <p className="health ok">
       <span className="dot" aria-hidden="true" />
-      Backend ready
+      {t('Backend ready')}{' '}
     </p>
   );
 }
 
 export default function App() {
+  const locale = useLocale();
   const client = useMemo(() => getClient(), []);
   const { state: run, start, attach, reset, restore } = useRun(client);
   const [session, setSession] = useState<SessionRun[]>([]);
@@ -82,7 +111,10 @@ export default function App() {
     if (pendingRun.current) void client.cancel(pendingRun.current);
   }, [client]);
 
-  const startExample = useCallback((id: ExampleId) => start({ exampleId: id, imageUrl: EXAMPLES[id].image, label: EXAMPLES[id].title }), [start]);
+  const startExample = useCallback(
+    (id: ExampleId) => start({ exampleId: id, imageUrl: EXAMPLES[id].image, label: EXAMPLES[id].title }),
+    [start],
+  );
 
   const runExample = useCallback(
     (id: ExampleId) => {
@@ -169,7 +201,13 @@ export default function App() {
     if ((run.phase !== 'done' && run.phase !== 'error') || !run.startedAt) return;
     const key = run.runId ?? `local-${run.startedAt}`;
     setSession((list) => {
-      const item: SessionRun = { key, label: run.spec?.name ?? run.sourceLabel ?? 'Run', passed: run.passed, phase: run.phase, snapshot: run };
+      const item: SessionRun = {
+        key,
+        label: run.spec?.name ?? run.sourceLabel ?? 'Run',
+        passed: run.passed,
+        phase: run.phase,
+        snapshot: run,
+      };
       const rest = list.filter((r) => r.key !== key);
       return [item, ...rest].slice(0, 12);
     });
@@ -187,27 +225,42 @@ export default function App() {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    document.documentElement.lang = locale === 'en' ? 'en' : 'zh-Hant';
+    document.title = t(
+      run.phase === 'idle'
+        ? 'New run | Paper to Silicon'
+        : run.phase === 'confirm'
+          ? 'Check spec | Paper to Silicon'
+          : 'Run results | Paper to Silicon',
+    );
+  }, [locale, run.phase]);
+
   const currentKey = run.phase === 'idle' ? undefined : (run.runId ?? `local-${run.startedAt}`);
-  const crumb = run.phase === 'idle' ? 'New run' : (run.spec?.name ?? run.sourceLabel ?? 'Run');
+  const crumb = run.phase === 'idle' ? t('New run') : (run.spec?.name ?? displaySource(run) ?? t('Run'));
 
   const nav = (
-    <nav className="side-nav" aria-label="Runs">
-      <button className={`nav-item${run.phase === 'idle' ? ' on' : ''}`} onClick={goHome} aria-current={run.phase === 'idle' ? 'page' : undefined}>
+    <nav className="side-nav" aria-label={t('Runs')}>
+      <button
+        className={`nav-item${run.phase === 'idle' ? ' on' : ''}`}
+        onClick={goHome}
+        aria-current={run.phase === 'idle' ? 'page' : undefined}
+      >
         <IconPlus size={14} />
-        New run
+        {t('New run')}{' '}
       </button>
 
-      <p className="nav-label">Examples</p>
+      <p className="nav-label">{t('Examples')}</p>
       {(Object.keys(EXAMPLES) as ExampleId[]).map((id) => (
         <button key={id} className="nav-item" onClick={() => runExample(id)}>
           <img src={EXAMPLES[id].image} alt="" className="nav-thumb" width={20} height={20} />
-          {EXAMPLES[id].title}
+          {message(EXAMPLES[id].title)}
         </button>
       ))}
 
-      <p className="nav-label">This session</p>
+      <p className="nav-label">{t('This session')}</p>
       {session.length === 0 ? (
-        <p className="nav-empty">Finished runs show up here.</p>
+        <p className="nav-empty">{t('Finished runs show up here.')}</p>
       ) : (
         session.map((r) => (
           <button
@@ -220,7 +273,9 @@ export default function App() {
             }}
           >
             <span className="nav-run">{r.label}</span>
-            <span className={`pill ${r.phase === 'error' ? 'pill-neutral' : r.passed ? 'pill-pos' : 'pill-neg'}`}>{r.phase === 'error' ? 'Stopped' : r.passed ? 'Pass' : 'Fail'}</span>
+            <span className={`pill ${r.phase === 'error' ? 'pill-neutral' : r.passed ? 'pill-pos' : 'pill-neg'}`}>
+              {r.phase === 'error' ? t('Stopped') : r.passed ? t('Pass') : t('Fail')}
+            </span>
           </button>
         ))
       )}
@@ -228,13 +283,23 @@ export default function App() {
   );
 
   const sourceSwitch = (
-    <div className="source" role="group" aria-label="Data source">
-      <a className={client.mode === 'mock' ? 'on' : undefined} href={modeHref(true)} aria-current={client.mode === 'mock' ? 'true' : undefined}>
-        Demo data
+    <div className="source" role="group" aria-label={t('Data source')}>
+      <a
+        className={client.mode === 'mock' ? 'on' : undefined}
+        href={modeHref(true)}
+        aria-current={client.mode === 'mock' ? 'true' : undefined}
+      >
+        {t('Demo data')}{' '}
       </a>
-      {import.meta.env.VITE_MOCK !== '1' && <a className={client.mode === 'live' ? 'on' : undefined} href={modeHref(false)} aria-current={client.mode === 'live' ? 'true' : undefined}>
-        Live backend
-      </a>}
+      {import.meta.env.VITE_MOCK !== '1' && (
+        <a
+          className={client.mode === 'live' ? 'on' : undefined}
+          href={modeHref(false)}
+          aria-current={client.mode === 'live' ? 'true' : undefined}
+        >
+          {t('Live backend')}{' '}
+        </a>
+      )}
     </div>
   );
 
@@ -253,20 +318,44 @@ export default function App() {
       </aside>
 
       <header className="topbar">
-        <button ref={menuBtn} className="btn icon menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
+        <button
+          ref={menuBtn}
+          className="btn icon menu-btn"
+          onClick={() => setMenuOpen(true)}
+          aria-label={t('Open menu')}
+          aria-expanded={menuOpen}
+        >
           <IconMenu />
         </button>
-        <a className="brand brand-phone" href={modeHref(client.mode === 'mock')} onClick={(e) => (e.preventDefault(), goHome())} aria-label="Paper to Silicon, new run">
+        <a
+          className="brand brand-phone"
+          href={modeHref(client.mode === 'mock')}
+          onClick={(e) => (e.preventDefault(), goHome())}
+          aria-label={t('Paper to Silicon, new run')}
+        >
           <BrandMark size={22} />
         </a>
         <p className="crumb">
-          <span className="crumb-root">Runs</span>
+          <span className="crumb-root">{t('Runs')}</span>
           <span className="crumb-sep" aria-hidden="true">
             /
           </span>
           <span className="crumb-here">{crumb}</span>
         </p>
-        <span className={`mode-tag ${client.mode}`}>{client.mode === 'mock' ? 'Demo data' : 'Live'}</span>
+        <span className={`mode-tag ${client.mode}`}>{client.mode === 'mock' ? t('Demo data') : t('Live')}</span>
+        <div className="language-toggle seg" role="group" aria-label={t('Language')}>
+          <button lang="en" aria-pressed={locale === 'en'} className={locale === 'en' ? 'on' : undefined} onClick={() => setLocale('en')}>
+            EN
+          </button>
+          <button
+            lang="zh-Hant"
+            aria-pressed={locale === 'zh-TW'}
+            className={locale === 'zh-TW' ? 'on' : undefined}
+            onClick={() => setLocale('zh-TW')}
+          >
+            繁中
+          </button>
+        </div>
         <ThemeToggle />
       </header>
 
@@ -275,25 +364,29 @@ export default function App() {
           <div className="param-notice" role="status">
             <ul>
               {notices.map((n) => (
-                <li key={n}>{n}</li>
+                <li key={n}>{message(n)}</li>
               ))}
             </ul>
-            <button className="btn icon small" onClick={() => setNotices([])} aria-label="Dismiss">
+            <button className="btn icon small" onClick={() => setNotices([])} aria-label={t('Dismiss')}>
               <IconClose size={14} />
             </button>
           </div>
         )}
-        {run.phase === 'idle' ? <HomeScreen mode={client.mode} onFile={runFile} onExample={runExample} /> : <RunScreen client={client} run={run} onNew={goHome} />}
+        {run.phase === 'idle' ? (
+          <HomeScreen mode={client.mode} onFile={runFile} onExample={runExample} />
+        ) : (
+          <RunScreen client={client} run={run} onNew={goHome} />
+        )}
       </main>
 
       {menuOpen && (
-        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="menu-sheet" role="dialog" aria-modal="true" aria-label={t('Menu')}>
           <div className="menu-head">
             <span className="brand">
               <BrandMark size={22} />
               <span>Paper to Silicon</span>
             </span>
-            <button className="btn icon" onClick={() => setMenuOpen(false)} aria-label="Close menu" autoFocus>
+            <button className="btn icon" onClick={() => setMenuOpen(false)} aria-label={t('Close menu')} autoFocus>
               <IconClose />
             </button>
           </div>

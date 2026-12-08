@@ -1,6 +1,8 @@
 // 從 SSE 事件算出畫面上要講的「事實」：每次嘗試的一句話摘要、testbench 檢查數、標題下的 finding。
 // 全部從資料推導，不寫死文案。
 import { diffLines } from 'diff';
+import { t } from '../i18n';
+import type { MessageKey } from '../i18n/messages';
 import type { AttemptEvent } from '../types';
 import type { RunState } from './useRun';
 
@@ -22,12 +24,31 @@ export function attemptHeadline(a: AttemptEvent): { kind: AttemptKind; text: str
   return { kind: 'sim', text: (fail ?? simLines.filter(Boolean).pop() ?? 'Testbench did not print PASS').trim() };
 }
 
-export const KIND_LABEL: Record<AttemptKind, string> = {
+export const KIND_LABEL: Record<AttemptKind, MessageKey> = {
   pass: 'Passed',
   compile: "Didn't compile",
   sim: 'Test failed',
   timeout: 'Timed out',
 };
+
+/** 日誌原文留在技術輸出頁籤；摘要使用可翻譯的檢查數與狀態。 */
+export function attemptSummary(attempt: AttemptEvent): string {
+  const checks = checkCounts(attempt);
+  if (checks)
+    return attempt.passed
+      ? t('All {0} checks passed', [checks.total])
+      : t('{0} of {1} checks failed', [checks.total - checks.passed, checks.total]);
+  const kind = attemptHeadline(attempt).kind;
+  return t(
+    kind === 'pass'
+      ? 'Testbench printed PASS'
+      : kind === 'compile'
+        ? 'Compile failed'
+        : kind === 'timeout'
+          ? 'Simulation ran past the time limit'
+          : 'Testbench did not print PASS',
+  );
+}
 
 /** testbench 檢查數：「PASS all 31 checks」或「FAIL 13 of 31 checks」；抓不到回傳 undefined */
 export function checkCounts(a: AttemptEvent): { passed: number; total: number } | undefined {
@@ -51,10 +72,6 @@ export function changedLines(before: string, after: string): { removed: string[]
 }
 
 /** log 行可能自己就以句號結尾，接句子前拿掉，避免「assignment..」 */
-const noDot = (s: string) => s.replace(/[.\s]+$/, '');
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-
 export interface Finding {
   text: string;
   /** 最後一次修正只改了一行時：改之前與之後的那行（畫面用等寬字顯示） */
@@ -68,7 +85,10 @@ export function runFinding(run: RunState): Finding {
   if (run.phase === 'done' && run.passed && n > 1) {
     const { removed, added } = changedLines(sorted[n - 2].verilog, sorted[n - 1].verilog);
     if (removed.length === 1 && added.length === 1) {
-      return { text: `Passed on attempt ${n}. The last fix changed one line:`, change: { from: removed[0].trim(), to: added[0].trim() } };
+      return {
+        text: t('Passed on attempt {0}. The last fix changed one line:', [n]),
+        change: { from: removed[0].trim(), to: added[0].trim() },
+      };
     }
   }
   return { text: findingText(run) };
@@ -77,28 +97,34 @@ export function runFinding(run: RunState): Finding {
 function findingText(run: RunState): string {
   const sorted = [...run.attempts].sort((x, y) => x.attempt - y.attempt);
   const n = sorted.length;
-  if (run.phase === 'error') return run.error ? `The run stopped: ${run.error}` : 'The run stopped.';
+  if (run.phase === 'error') return t('The run stopped.');
   if (run.phase === 'confirm' && run.visionSpec) {
     const v = run.visionSpec;
-    return `Read ${plural(v.states.length, 'state')} and ${plural(v.transitions.length, 'transition')}. Check them against your drawing before any code is written.`;
+    return t('Read {0} states and {1} transitions. Check them against your drawing before any code is written.', [
+      v.states.length,
+      v.transitions.length,
+    ]);
   }
   if (run.phase === 'running') {
-    if (!run.spec && run.visionSpec) return 'Spec confirmed. Waiting for the code model.';
-    if (!run.spec) return 'Reading the sketch into states and transitions.';
-    if (n === 0) return `Read ${plural(run.spec.states.length, 'state')} and ${plural(run.spec.transitions.length, 'transition')}. Writing Verilog and a testbench.`;
+    if (!run.spec && run.visionSpec) return t('Spec confirmed. Waiting for the code model.');
+    if (!run.spec) return t('Reading the sketch into states and transitions.');
+    if (n === 0)
+      return t('Read {0} states and {1} transitions. Writing Verilog and a testbench.', [
+        run.spec.states.length,
+        run.spec.transitions.length,
+      ]);
     const last = sorted[n - 1];
     // 最後一次已經 PASS、done 事件還沒到的空檔：不能寫「Repairing」
-    if (last.passed) return `Attempt ${last.attempt} passed: ${noDot(attemptHeadline(last).text)}. Finishing up.`;
-    return `Attempt ${last.attempt}: ${noDot(attemptHeadline(last).text)}. Repairing.`;
+    if (last.passed) return t('Attempt {0} passed. Finishing up.', [last.attempt]);
+    return t('Attempt {0} failed. Repairing.', [last.attempt]);
   }
   if (run.phase !== 'done' || n === 0) return '';
   const last = sorted[n - 1];
-  if (!run.passed) return `No attempt passed after ${n}. Last result: ${noDot(attemptHeadline(last).text)}.`;
-  if (n === 1) return 'Passed the testbench on the first attempt.';
+  if (!run.passed) return t('No attempt passed after {0}.', [n]);
+  if (n === 1) return t('Passed the testbench on the first attempt.');
   const prev = sorted[n - 2];
   const { removed, added } = changedLines(prev.verilog, last.verilog);
-  const head = `Passed on attempt ${n}.`;
-  return `${head} The last fix changed ${plural(Math.max(removed.length, added.length), 'line')} of design.v.`;
+  return t('Passed on attempt {0}. The last fix changed {1} lines of design.v.', [n, Math.max(removed.length, added.length)]);
 }
 
 /** 每個 pipeline stage 花的時間（秒），由 stage 事件抵達時間相減 */

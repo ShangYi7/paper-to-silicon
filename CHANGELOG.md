@@ -2,6 +2,56 @@
 
 ## 更新日期：2026-12-08
 
+### 可在英文與繁體中文之間切換，並保留正在編輯的規格與執行狀態
+
+- 現象：介面只有英文，範例說明、AI 規格確認、箭頭修正、修正時間軸、波形及開發板提示無法切換繁中。
+- 技術細節：新增統一 `MessageKey` 字典與獨立語系訂閱，初訪固定英文，EN／繁中按鈕把選擇存入 `p2s-locale`，儲存不可用時仍可切換；同步 html lang 與頁面標題。介面訊息、範例來源、驗證模板、錯誤提示及無障礙標籤以繁中台灣用語呈現，未知後端錯誤不直接當作介面文案。切換不改寫 run、圖片、草稿、按鈕紀錄、Verilog、Testbench 或波形資料；波形只翻譯顯示標題。手機保留語系按鈕空間，沿用既有設計。新增 jsdom 僅供 DOM 行為測試。
+- 驗證：前端 typecheck、lint、build 通過，6 個單元測試檔共 50 項通過（新增語系測試 13 項）；真實 Chromium 驗證一般／示範首頁、三種範例、AI 確認、未套用輸入與草稿保留、完成後板子狀態、儲存持久化與遭封鎖 fallback。1440／390／320px 英繁畫面無頁面橫向溢出，保存 16 張對照截圖。一般模式因後端未啟動有健康檢查 500；真實模型、實體硬體與遠端部署未驗證，細節見報告。僅本機提交，未發布，版號維持不變。
+- **修改檔案**：
+  - `.gitignore`
+  - `CHANGELOG.md`
+  - `frontend/package.json`
+  - `frontend/package-lock.json`
+  - `frontend/src/App.tsx`
+  - `frontend/src/styles.css`
+  - `frontend/src/examples.ts`
+  - `frontend/src/i18n/index.ts`
+  - `frontend/src/i18n/messages.ts`
+  - `frontend/src/i18n/source.ts`
+  - `frontend/src/i18n/i18n.test.tsx`
+  - `frontend/src/lib/runFacts.ts`
+  - `frontend/src/lib/logic.test.ts`
+  - `frontend/src/screens/HomeScreen.tsx`
+  - `frontend/src/screens/RunScreen.tsx`
+  - `frontend/src/screens/ConfirmStep.tsx`
+  - `frontend/src/screens/BoardSection.tsx`
+  - `frontend/src/components/DevBoard.tsx`
+  - `frontend/src/components/DropPanel.tsx`
+  - `frontend/src/components/EditableDiagram.tsx`
+  - `frontend/src/components/PipelineRail.tsx`
+  - `frontend/src/components/RepairTimeline.tsx`
+  - `frontend/src/components/StateDiagram.tsx`
+  - `frontend/src/components/ThemeToggle.tsx`
+  - `frontend/src/components/Waveform.tsx`
+  - `docs/verification/i18n/REPORT.md`
+  - `docs/verification/i18n/console-errors.txt`
+  - `docs/verification/i18n/home-live-1440-en.png`
+  - `docs/verification/i18n/home-live-1440-zh-Hant.png`
+  - `docs/verification/i18n/home-live-390-en.png`
+  - `docs/verification/i18n/home-live-390-zh-Hant.png`
+  - `docs/verification/i18n/home-mock-1440-en.png`
+  - `docs/verification/i18n/home-mock-1440-zh-Hant.png`
+  - `docs/verification/i18n/home-mock-390-en.png`
+  - `docs/verification/i18n/home-mock-390-zh-Hant.png`
+  - `docs/verification/i18n/confirm-1440-en.png`
+  - `docs/verification/i18n/confirm-1440-zh-Hant.png`
+  - `docs/verification/i18n/confirm-390-en.png`
+  - `docs/verification/i18n/confirm-390-zh-Hant.png`
+  - `docs/verification/i18n/done-1440-en.png`
+  - `docs/verification/i18n/done-1440-zh-Hant.png`
+  - `docs/verification/i18n/done-390-en.png`
+  - `docs/verification/i18n/done-390-zh-Hant.png`
+
 ### 根目錄 README 改為正式英文說明，新增 Devpost 提交文案
 
 - 現象：根目錄 README 只有前端與後端檢查的零散說明，沒有評審需要的用途、AI 角色、eval 數字、限制、黑客松前後分工與團隊資訊；Devpost 各欄位也沒有可直接貼上的文字。

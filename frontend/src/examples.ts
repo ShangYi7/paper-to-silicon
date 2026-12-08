@@ -11,11 +11,12 @@ import sharedSpec from '../../shared/fixtures/traffic_light_scripted/spec.json';
 import sharedWave from '../../shared/fixtures/traffic_light_scripted/vcd.json';
 import { seqEvents, seqSpec, seqWave } from './mock/seqDetector';
 import type { DesignSpec, RunEvent, WaveJson } from './types';
+import type { MessageKey } from './i18n/messages';
 
 export interface Example {
   id: string;
-  title: string;
-  blurb: string;
+  title: MessageKey;
+  blurb: MessageKey;
   /** Recorded run = 模型真實跑出來的事件；Scripted demo = 腳本化的示範；Sample run = 手寫的範例事件 */
   source: 'Recorded run' | 'Scripted demo' | 'Sample run';
   /** 畫面顯示用的壓縮圖（WebP，約 40 到 90 KB） */
@@ -26,7 +27,7 @@ export interface Example {
   /** mock 的確認步驟顯示的「模型讀到的」spec；沒有就等於 spec（讀對了） */
   visionSpec?: DesignSpec;
   /** 確認步驟上方的說明（這份資料從哪裡來），demo 要誠實標示 */
-  confirmNote?: string;
+  confirmNote?: MessageKey;
   events: RunEvent[];
   wave: WaveJson;
 }
@@ -39,8 +40,8 @@ const tlSpec = sharedSpec as DesignSpec;
  */
 export const trafficLightMisread: DesignSpec = {
   ...tlSpec,
-  transitions: tlSpec.transitions.map((t) => (t.from === "GREEN" && t.to === "YELLOW" ? { ...t, from: "YELLOW", to: "GREEN" } : t)),
-  notes: "Read 3 states and 3 arrows. Arrow from YELLOW back to RED has no label; assumed unconditional.",
+  transitions: tlSpec.transitions.map((t) => (t.from === 'GREEN' && t.to === 'YELLOW' ? { ...t, from: 'YELLOW', to: 'GREEN' } : t)),
+  notes: 'Read 3 states and 3 arrows. Arrow from YELLOW back to RED has no label; assumed unconditional.',
 };
 
 export const EXAMPLES = {
@@ -89,7 +90,7 @@ export type ExampleId = keyof typeof EXAMPLES;
 /** 每個執行畫面都要講清楚資料來源（給測試者與看影片的人）：真實錄製 vs 手寫範例 */
 export interface RunSource {
   /** 標題旁的短標籤 */
-  label: string;
+  label: MessageKey;
   /** true = 手寫／腳本資料，畫面不能說「模型讀到」「模型花了幾秒」 */
   scripted: boolean;
   /** true = 沒經過 vision model，直接從正確的 spec 開始 */
