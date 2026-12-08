@@ -15,9 +15,11 @@ export interface RunClient {
 }
 
 export function isMockMode(): boolean {
+  // NOTE: 公開示範建置不得讓網址參數啟用後端連線；本機開發仍可切換資料來源。
+  if (import.meta.env.VITE_MOCK === '1') return true;
   const q = new URLSearchParams(window.location.search);
   if (q.has('mock')) return q.get('mock') !== '0';
-  return import.meta.env.VITE_MOCK === '1';
+  return false;
 }
 
 const API_BASE: string = import.meta.env.VITE_API_BASE ?? '';
