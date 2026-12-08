@@ -27,4 +27,4 @@ Vite 處理入口 JavaScript、CSS 與 favicon；範例圖片使用 `import.meta
 
 於 2026-12-08 核對 [GitHub Pages 自訂工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)、[Vite 靜態部署](https://vite.dev/guide/static-deploy.html) 與官方 Actions tags。工作流程將 checkout v7、setup-node v7、configure-pages v6、upload-pages-artifact v5、deploy-pages v5 固定至查核時的 commit SHA，避免主要版本標籤日後移動；GitHub 文件範例仍有舊版，採官方倉庫已存在的版本。
 
-部署 job 只授予 `pages: write`、`id-token: write`，build job 只授予 `contents: read`。同一時間只部署一份，`cancel-in-progress: false` 避免中途取消已進行中的發布。
+部署 job 只授予 `pages: write`、`id-token: write`，build job 授予 `contents: read` 與 `pages: read`，供 configure-pages 讀取既有網站設定；不啟用自動建立 Pages。同一時間只部署一份，`cancel-in-progress: false` 避免中途取消已進行中的發布。權限依據見 [Pages REST API](https://docs.github.com/en/rest/pages/pages#get-a-github-pages-site)。
