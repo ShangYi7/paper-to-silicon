@@ -2,6 +2,18 @@
 
 ## 更新日期：2026-12-08
 
+### 繁中讀者可直接閱讀 README，並對照英繁介面的操作名稱
+
+- 現象：根目錄原本只有英文 README；繁中翻譯另在文件分支，操作說明仍只寫英文按鈕名稱，驗證報告的本機絕對路徑也無法供其他讀者使用。
+- 技術細節：整合既有繁中介面與 README 分支，新增 `README.zh-TW.md`，並在 `README.md`、`README.zh-TW.md` 頂端提供雙向語言切換連結。對照 `frontend/src/i18n/messages.ts`，將操作步驟與流程圖改為「確認無誤，開始建置」（Looks right, build it），側邊欄改為「本機後端」（Live backend）。將 `docs/verification/i18n/REPORT.md` 的工作樹資訊改為儲存庫描述，16 張截圖改列 repo 相對路徑及可點擊連結，明確保留原 i18n 驗證的歷史範圍，沒有將外部證據改稱為儲存庫檔案。
+- 驗證：本次整合的指定指令與路徑、文件連結檢查結果見 `docs/verification/i18n/RELEASE.md`；正式瀏覽器驗收由另派測試員執行，先前 PASS 不代表本次驗收。純整合及文件收尾，版號不變，未推送或部署。
+- **修改檔案**：
+  - `README.md`
+  - `README.zh-TW.md`
+  - `docs/verification/i18n/REPORT.md`
+  - `docs/verification/i18n/RELEASE.md`
+  - `CHANGELOG.md`
+
 ### 可在英文與繁體中文之間切換，並保留正在編輯的規格與執行狀態
 
 - 現象：介面只有英文，範例說明、AI 規格確認、箭頭修正、修正時間軸、波形及開發板提示無法切換繁中。

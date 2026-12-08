@@ -1,15 +1,15 @@
 # 英文與繁體中文切換驗證報告
 
-日期：2026-12-08（Asia/Taipei）。本次只完成本機實作、驗證與提交，未推送、開 PR、合併、部署、執行 migration／seed，未停止其他服務。
+日期：2026-12-08（Asia/Taipei）。以下記錄原 i18n 分支的實作與驗證，並非整合分支的瀏覽器驗收。本次只完成本機實作、驗證與提交，未推送、開 PR、合併、部署、執行 migration／seed，未停止其他服務。
 
 ## 工作區與基底
 
-- 工作區：`C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw`
-- 原始專案：`G:/code/Hackathons/paper-to-silicon`
+- 工作區：儲存庫根目錄 `.`（i18n 工作樹）
+- 原始專案：同一儲存庫的 main 工作樹；本報告只引用已納入儲存庫的證據。
 - 分支：`ShangYi7/i18n-zh-tw`
 - 基底 SHA：`cc86cc04b128244c003b2be79bb319738404eb09`
 - 開始時工作區乾淨；執行 `git fetch origin main` 後，本機 `main`、`origin/main` 與 HEAD 相同，結束前再次核對仍相同。
-- 本機提交完整 SHA：由交接訊息提供；也可執行 `git log -1 --format=%H -- docs/verification/i18n/REPORT.md` 取得含本報告的提交。
+- 原 i18n 提交完整 SHA：`b455b4d49a2a804280b8acb2c4ade28caf777917`。
 - `README.md` 與 `README.zh-TW.md` 無修改。此工作尚未發布，套件版號維持 `0.1.0`。
 
 ## 實作結果
@@ -51,28 +51,26 @@
 - 另建 context 封鎖 Storage 的 getItem／setItem，仍可切繁中，無 pageerror。
 - 兩種 context 的 `pageerror` 均為空。示範執行的 console 為 0 errors、0 warnings。完整工作階段記錄另有一般模式的兩筆 `/api/health` 500，因本機後端未啟動；介面顯示「無法連上後端」，詳見 [console-errors.txt](console-errors.txt)。
 
-## 截圖絕對路徑
+## 截圖相對路徑
 
-所有檔案均已保存於下列工作區路徑：
+以下檔案均已納入儲存庫；顯示名稱為 repo 相對路徑，連結相對於本報告。
 
-```text
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-live-1440-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-live-1440-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-live-390-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-live-390-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-mock-1440-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-mock-1440-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-mock-390-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/home-mock-390-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/confirm-1440-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/confirm-1440-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/confirm-390-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/confirm-390-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/done-1440-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/done-1440-zh-Hant.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/done-390-en.png
-C:/Users/ast10/orca/workspaces/paper-to-silicon/i18n-zh-tw/docs/verification/i18n/done-390-zh-Hant.png
-```
+- [docs/verification/i18n/confirm-1440-en.png](confirm-1440-en.png)
+- [docs/verification/i18n/confirm-1440-zh-Hant.png](confirm-1440-zh-Hant.png)
+- [docs/verification/i18n/confirm-390-en.png](confirm-390-en.png)
+- [docs/verification/i18n/confirm-390-zh-Hant.png](confirm-390-zh-Hant.png)
+- [docs/verification/i18n/done-1440-en.png](done-1440-en.png)
+- [docs/verification/i18n/done-1440-zh-Hant.png](done-1440-zh-Hant.png)
+- [docs/verification/i18n/done-390-en.png](done-390-en.png)
+- [docs/verification/i18n/done-390-zh-Hant.png](done-390-zh-Hant.png)
+- [docs/verification/i18n/home-live-1440-en.png](home-live-1440-en.png)
+- [docs/verification/i18n/home-live-1440-zh-Hant.png](home-live-1440-zh-Hant.png)
+- [docs/verification/i18n/home-live-390-en.png](home-live-390-en.png)
+- [docs/verification/i18n/home-live-390-zh-Hant.png](home-live-390-zh-Hant.png)
+- [docs/verification/i18n/home-mock-1440-en.png](home-mock-1440-en.png)
+- [docs/verification/i18n/home-mock-1440-zh-Hant.png](home-mock-1440-zh-Hant.png)
+- [docs/verification/i18n/home-mock-390-en.png](home-mock-390-en.png)
+- [docs/verification/i18n/home-mock-390-zh-Hant.png](home-mock-390-zh-Hant.png)
 
 ## 風險與未驗證範圍
 

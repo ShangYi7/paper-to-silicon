@@ -1,3 +1,5 @@
+English | [繁體中文](README.zh-TW.md)
+
 # Paper → Silicon
 
 Photograph a hand-drawn state machine, check what the AI read, and get Verilog that passes simulation. Then press the buttons on a virtual dev board in your browser. Both models run locally through Ollama on one 8 GB consumer GPU, so there is no paid API and no FPGA board involved.
