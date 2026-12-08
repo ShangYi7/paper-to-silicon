@@ -1,5 +1,42 @@
 # Changelog
 
+## 更新日期：2026-12-08
+
+### 先確認模型讀到的 spec，再寫 Verilog
+
+- 現象：vision model 讀反一條箭頭時，後面的 code model 會照錯的 spec 寫出「通過 testbench 但電路是錯的」Verilog，使用者沒有機會在花時間 build 之前更正。
+- 解法：run 在 vision 之後暫停，畫面在照片旁顯示可編輯的狀態圖；使用者改好後按「Looks right, build it」才寫 code。eval 用人工修正欄位量化效果：端到端正確從 5/12 到 12/12，平均 2.7 次編輯。
+- 技術細節：後端拆成 `vision_phase` / `build_phase`，新增 `POST /api/runs/{id}/spec`（422/409/410）、`POST /api/runs/{id}/cancel`、`auto_confirm` 欄位、`awaiting_confirm` / `confirmed` / `ping` 事件、SSE `id` 與 `last_id` 續傳、`pending.json` 重啟復原、`CONFIRM_TIMEOUT_S`；等待時不持有 GPU 鎖，逾時或取消送出 `error` + `done`。前端新增 ConfirmStep、EditableDiagram、specEdit（與 `backend/expr.py` 同一套條件語法的即時檢查）、復原（Ctrl+Z）、sessionStorage 草稿、自動重連 watchdog、StrictMode 下不重複開 run 的 generation guard。示範模式插入確認步驟：紅綠燈為手寫範例（讀反一條箭頭），combo lock 改用真實錄製並標明從正確 spec 開始。
+- 驗證：後端 `backend.tests.test_confirm` 14 項通過；前端 tsc、ESLint、37 項 vitest、build 通過；playwright 驅動 Chrome 跑過示範流程、live 後端確認與中途重啟、`/paper-to-silicon/` Pages 建置（0 個 /api 請求）。
+- **修改檔案**：
+  - `backend/app.py`、`backend/pipeline.py`、`backend/confirm.py`、`backend/config.py`、`backend/.env.example`
+  - `backend/tests/__init__.py`、`backend/tests/test_confirm.py`
+  - `eval/spec_diff.py`、`eval/human_corrected.py`、`eval/results/human_corrected.{md,csv,json}`
+  - `frontend/eslint.config.js`、`frontend/package.json`
+  - `frontend/src/types.ts`、`frontend/src/lib/api.ts`、`frontend/src/lib/useRun.ts`、`frontend/src/lib/specEdit.ts`、`frontend/src/lib/specEdit.test.ts`、`frontend/src/lib/runFacts.ts`、`frontend/src/lib/fsmLayout.ts`
+  - `frontend/src/components/EditableDiagram.tsx`、`frontend/src/components/PipelineRail.tsx`
+  - `frontend/src/screens/ConfirmStep.tsx`、`frontend/src/screens/RunScreen.tsx`、`frontend/src/App.tsx`、`frontend/src/examples.ts`、`frontend/src/styles.css`
+  - `frontend/public/examples/combo_lock.png`
+  - `docs/SPEC.md`、`docs/BUILDLOG.md`、`README.md`、`docs/screenshots/16~25`
+
+### 線上示範測試回報的問題
+
+- 現象：手寫的 101 範例看起來像模型真的跑出來的（「What the model read」「Model time」）；點範例不改網址，重新整理或上一頁會離開 run；最後一次 PASS 後仍顯示「Repairing」約 1 秒；log 自帶句號造成「..」；兩個範例的檢查數格式不同；下載按鈕寫 design.v 實際存成 traffic_light.v；板子狀態列寫 512 但滑桿最大 255；`?speed=-5` 直接跳到結果；手機顯示「press 1 to 4」、桌機顯示「Swipe」；2560 寬沒有最大寬度；板子按鍵觸控區約 23×42 px；範例 PNG 每張約 280 KB。
+- 解法與技術細節：
+  - `frontend/src/examples.ts`：新增 `RunSource` / `sourceOf` / `runSource` / `exampleForRun` / `isExampleId`，執行畫面、首頁卡片共用「Real recording (from the correct spec)」與「Hand-written sample」標籤；範例圖改 WebP，live 上傳仍用原始 PNG（`upload`）。
+  - `frontend/src/screens/RunScreen.tsx`、`components/RepairTimeline.tsx`、`screens/ConfirmStep.tsx`、`screens/HomeScreen.tsx`：依來源改標題、note、時間標籤與交接行文字；下載按鈕顯示實際檔名。
+  - `frontend/src/App.tsx`：每個 run 推一筆 history（`pushUrl`），`openFromUrl` 處理初次載入與 popstate，New run 清掉 `?example=`。
+  - `frontend/src/lib/runFacts.ts`：PASS 後顯示「Finishing up」，去掉 log 行尾句號。
+  - `frontend/src/mock/seqDetector.ts`：testbench 印「PASS all 10 checks」。
+  - `frontend/src/lib/useBoardSim.ts`、`screens/BoardSection.tsx`：狀態列改「on cycles 0 to N」，與滑桿一致；觸控裝置顯示「Tap a button」。
+  - `frontend/src/lib/urlParams.ts`（新）、`components/ThemeToggle.tsx`：`?speed=` 限制在 0.25 到 8，不合法的參數顯示提示。
+  - `frontend/src/components/Waveform.tsx`：依裝置顯示「Scroll sideways」或「Swipe」，放得下時不顯示「Fit to width」。
+  - `frontend/src/components/DevBoard.tsx`：觸控區 100×112 單位（手機約 45×50 px）。
+  - `frontend/src/styles.css`：來源標籤、內容最大寬度 1680px、參數提示。
+  - `frontend/index.html`、`frontend/public/og.png`：description 不再暗示 AI 現場在跑，新增 og / twitter 標籤。
+  - 測試：`frontend/src/lib/urlParams.test.ts`（新）、`logic.test.ts`、`pages.test.ts`；`docs/screenshots/16~22` 重拍、新增 `26~28`。
+- 版號不變：沿用本檔既有慣例，hackathon 期間不發版（frontend/package.json 仍為 0.1.0）。
+
 ## 更新日期: 2026-12-08
 
 ### 真實首輪失敗與模型修復錄製

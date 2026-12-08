@@ -1,5 +1,34 @@
 # Build log
 
+## 2026-12-08 — 先確認 spec 再寫 code（confirm-spec worker）
+
+- 後端：run 在 vision 之後暫停（`awaiting_confirm`），`POST /api/runs/{id}/spec` 驗證使用者改過的 spec 後接著 build。等待時不佔 GPU 鎖；逾時（`CONFIRM_TIMEOUT_S`，預設 30 分鐘）或取消會送出 `error(stage=confirm)` + `done`，不會卡住。暫停狀態寫在 `pending.json`，後端重啟後還能確認。eval 與 baseline 一律 `auto_confirm`。
+- 前端：照片旁的可編輯狀態圖，點箭頭翻轉、點標籤改條件、增刪箭頭、改名、設 reset；即時檢查未知訊號、重複名稱、走不到的狀態。斷線會自動重連（SSE `id` + `last_id`，10 秒 `ping`），草稿存在 sessionStorage。
+- 人工修正 eval（`eval/human_corrected.py`，結果在 `eval/results/human_corrected.md`）：用 vision 讀到的 spec 算出變成正確答案的最少點擊次數，再用修正後的 spec 跑同一個 build。編輯次數以行為比對（每條箭頭實際觸發的輸入組合），不是比字串。
+
+| | 沒有確認步驟（repair） | 人工修正後 |
+|---|---|---|
+| 端到端正確 | 5/12（42%） | 12/12（100%） |
+| 不需要修改的 spec | | 5/12 |
+| 總編輯數／平均 | | 32／2.7 |
+| 修正後 spec 與正確答案等價 | | 12/12 |
+
+| 草圖 | 最少編輯 | 種類 |
+|---|---|---|
+| traffic_light | 3 | 翻轉 3 |
+| seq_101 | 6 | 新增 3、刪除 3 |
+| door | 4 | 新增 1、刪除 2、翻轉 1 |
+| ones_detector | 2 | 新增 1、刪除 1 |
+| game_ctrl | 5 | 新增 2、改條件 2、刪除 1 |
+| combo_lock | 5 | 新增 1、改條件 1、刪除 3（修正後第 2 次 attempt 才通過） |
+| updown_gray | 7 | 新增 5、改條件 1、刪除 1 |
+| toggle、mod4_counter、vending、edge_detect、washer | 0 | |
+
+- 限制：編輯次數是演算法算出的下限，不是真人操作量測；真人可能多點幾下或漏改。12 張都是合成草圖，`eval/sketches/real/` 目前沒有照片。
+- 即時驗證：live 後端（RTX 3060 Ti）跑紅綠燈，這次 vision 讀對了，確認後一次通過；確認畫面中途關掉後端，畫面顯示「Reconnecting」，重啟後自動接回並完成。示範版的「讀反箭頭」是手寫範例。
+- 線上示範測試回報的修正：每個執行畫面標出資料來源、範例推入瀏覽紀錄、`?speed=` 範圍限制與參數提示、手機板子觸控區 45×50 px、範例圖改 WebP（281 KB → 42 KB）。
+
+
 ## 2026-12-08 — 真實首輪失敗與後續修復 fixture
 
 - 在獨立工作樹以既有 FastAPI TestClient、Ollama HTTP、iverilog/vvp 錄製 `eval/sketches/synthetic/11_combo_lock.png`；vision 為 `qwen3-vl:8b-instruct`，coder 為 `qwen2.5-coder:7b`。未修改後端、生成 RTL 或 wrapper；共用原始專案 GPU 鎖。

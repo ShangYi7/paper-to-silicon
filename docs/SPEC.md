@@ -171,3 +171,60 @@ only while RTL and model agree).
    names must be unique`. A name clash like this could be fixed by rule (rename the output, e.g. `go` →
    `go_out`) or fed back to the vision model with the exact error, the same way the code model gets its
    compiler errors.
+
+## Confirm step (confirm-spec worker, 2026-12-08)
+
+Additive. A run now stops after vision and waits for a person to check the spec before any code is
+written. The eval scripts and `mode=baseline` callers can skip the pause with `auto_confirm`.
+
+**Flow.** `vision → awaiting → building → closing → finished`. The server holds neither the GPU file lock
+nor the in-process lock while it waits, so another run (or the eval) can use the GPU.
+
+**Request changes.**
+- `POST /api/runs` takes an optional form field `auto_confirm` (`true` | `false`, default `false`). With
+  `true` the run behaves as before. `eval/run_eval.py` and `pipeline.run_pipeline` always auto-confirm.
+- `POST /api/runs/{id}/spec` — body `{"spec": DesignSpec, "edits": int | null}`. The spec is validated
+  by `backend/confirm.py` (same rules as the vision step, plus limits: 32 states, 128 transitions,
+  names up to 32 characters, conditions up to 200 characters).
+  - `200 {"ok": true, "spec": ..., "warnings": [...]}`: the run resumes with this spec.
+  - `422 {"detail": {"message", "errors": [{"path", "message"}]}}`: the spec has problems; the run keeps waiting.
+  - `409 {"detail": {"message", "status"}}`: the run is not waiting (already building, cancelled, finished).
+  - `410 {"detail": {"message", "status": "expired"}}`: the confirm window closed.
+  - `edits` is only written to `summary.json` (`user_edits`); it changes nothing.
+- `POST /api/runs/{id}/cancel` — a waiting run ends at once; a building run stops before its next attempt
+  (a model call already running finishes first). `409` if the run already finished.
+- `GET /api/health` adds `confirm_timeout_s`. `GET /api/runs/{id}` adds `status`.
+
+**New events.**
+- `{"type":"awaiting_confirm","spec":DesignSpec,"warnings":[...],"deadline":<unix s>,"timeout_s":1800}`.
+  The demo build also sends `note` (where the data came from).
+- `{"type":"confirmed","edited":bool,"edits":int|null}`, then the usual `spec` event with the confirmed spec.
+- Timeout or cancel while waiting: `{"type":"error","stage":"confirm","message":...}` then `done` with
+  `passed:false`. The run never stays half-open.
+- `ping` (a named event, every 10 s of silence) so the browser can tell a dead connection from a slow model.
+
+**Reconnects and restarts.** Every SSE event has an `id`. `GET /events` resumes after `Last-Event-ID` or
+`?last_id=`. While a run waits, its spec and deadline are saved in `runs/<id>/pending.json`; after a
+backend restart the first request for that run rebuilds it from that file and it can still be confirmed.
+The browser keeps `?run=<id>` in the address bar (live mode) and the edited draft in `sessionStorage`
+(`p2s:draft:<id>`), so a reload or a dropped connection does not lose edits.
+
+**Config.** `CONFIRM_TIMEOUT_S` (default 1800) in `backend/.env`.
+
+**Frontend.** `frontend/src/screens/ConfirmStep.tsx` shows the photo next to an editable diagram
+(`components/EditableDiagram.tsx`): click an arrow to flip it, click a label to edit the condition, add or
+delete arrows, rename states, set the reset state, edit ports. A table view replaces the diagram at 13 or
+more states. `lib/specEdit.ts` validates live with the same expression grammar as `backend/expr.py`
+(unknown signal, duplicate name, unreachable state as a warning). "Looks right, build it" sends the spec.
+`?autoconfirm=1` skips the step.
+
+**Demo build.** The mock client inserts `awaiting_confirm` before the recorded `spec` event. The traffic
+light shows a misread arrow (GREEN→YELLOW reversed) that the user flips; this is a hand-written sample,
+labelled as such. Combo lock is a real recording that starts from the correct spec, so the confirm step
+has nothing to fix. Every run screen in the demo shows a source pill ("Real recording (from the correct
+spec)" or "Hand-written sample"). If the user changes the spec into a different circuit, the board follows
+the edit but the recorded code and waveform do not, and the screen says so.
+
+**URL parameters (demo and dev).** Starting an example pushes `?example=<id>` onto the history, so Back,
+Forward and reload return to the same run; "New run" clears it. `?speed=` is clamped to 0.25 to 8; a bad
+`?speed=`, `?example=` or `?theme=` shows a small notice instead of being ignored.

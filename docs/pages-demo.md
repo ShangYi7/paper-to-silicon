@@ -13,9 +13,9 @@
 
 工作流程只上傳 `frontend/dist`，不包含後端或完整儲存庫。建置使用 Node.js 24、`npm ci`、`VITE_MOCK=1` 與 `--base=/paper-to-silicon/`。示範建置忽略 `?mock=0`，不提供 Live backend 切換；一般本機開發仍支援網址切換。
 
-Vite 處理入口 JavaScript、CSS 與 favicon；範例圖片使用 `import.meta.env.BASE_URL`。紅綠燈 fixture 的 JSON 與序列偵測器資料直接打包進 JavaScript，沒有獨立 fixture fetch。波形、板子回應與修復事件都在瀏覽器內重播或模擬；紅綠燈為錄製資料，101 為手寫範例，不能宣稱兩者都是模型現場生成。
+Vite 處理入口 JavaScript、CSS 與 favicon；範例圖片使用 `import.meta.env.BASE_URL`。紅綠燈 fixture 的 JSON 與序列偵測器資料直接打包進 JavaScript，沒有獨立 fixture fetch。波形、板子回應與修復事件都在瀏覽器內重播或模擬；combo lock 為真實錄製（從正確 spec 開始），紅綠燈與 101 為手寫範例，畫面上每個 run 都有來源標籤；不能宣稱任何一個是模型現場生成。
 
-現有程式沒有 pathname 路由，所有畫面位於 `/paper-to-silicon/`，深連結為 `?example=traffic_light`、`?example=seq_101`，可搭配 `speed`、`theme`。重新整理會重播範例，不保留記憶體中的 session 或板子按鍵。`?run=...` 在示範建置不會接上後端。沒有新增 404 fallback：沒有合法的巢狀 pathname 路由；任意 `/paper-to-silicon/run/...` 在 Pages 應回傳 404，Vite preview 的 SPA fallback 不能當作 Pages 行為證據。
+現有程式沒有 pathname 路由，所有畫面位於 `/paper-to-silicon/`，深連結為 `?example=traffic_light`、`?example=combo_lock`、`?example=seq_101`，可搭配 `speed`（0.25 到 8）、`theme`。點範例會推一筆瀏覽紀錄，上一頁與重新整理都留在同一個範例；重新整理會重播範例，不保留記憶體中的 session 或板子按鍵。`?run=...` 在示範建置不會接上後端。沒有新增 404 fallback：沒有合法的巢狀 pathname 路由；任意 `/paper-to-silicon/run/...` 在 Pages 應回傳 404，Vite preview 的 SPA fallback 不能當作 Pages 行為證據。
 
 ## 語系與整合注意
 
