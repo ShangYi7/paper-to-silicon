@@ -1,6 +1,6 @@
 # Pages 本機驗證紀錄
 
-日期：2026-12-08。工作分支：`ShangYi7/deploy-pages`。worktree：`C:/Users/ast10/orca/workspaces/paper-to-silicon/deploy-pages`。起始 HEAD 與來源 main 同為 `b5eef6743cb46c1b55c15a0482d827befba77315`，worktree 起始乾淨；來源當時的 `docs/drafts/` 未追蹤內容未搬入。結束前來源另出現 `photos-incoming/`，同樣未讀取或修改。
+日期：2026-12-08。工作分支：`ShangYi7/deploy-pages`。worktree：`<deploy-pages worktree>`。起始 HEAD 與來源 main 同為 `b5eef6743cb46c1b55c15a0482d827befba77315`，worktree 起始乾淨；來源當時的 `docs/drafts/` 未追蹤內容未搬入。結束前來源另出現 `photos-incoming/`，同樣未讀取或修改。
 
 ## 自動檢查
 
@@ -32,7 +32,7 @@ typecheck、lint 通過；2 個測試檔共 18 項通過，含 4 項部署測試
 
 ## 本機證據
 
-證據留在 `C:/Users/ast10/AppData/Local/Temp/paper-pages-20261208/`，未把暫存自動化腳本或大型 CDP 紀錄加入 Git：
+證據留在 `<local temp folder>`，未把暫存自動化腳本或大型 CDP 紀錄加入 Git：
 
 - `home-final.png`：最終首頁與示範說明。
 - `traffic-final.png`：亮色紅綠燈 Passed、Confirmed 按鍵、波形與 README 連結。
