@@ -1,0 +1,22 @@
+[
+  {
+    "model": "qwen2.5-coder:7b",
+    "wall_s": 8.96,
+    "load_s": 0.0,
+    "prompt_tokens": 1232,
+    "prompt_s": 0.02,
+    "out_tokens": 512,
+    "gen_s": 6.63,
+    "done_reason": "stop"
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "wall_s": 9.88,
+    "load_s": 0.01,
+    "prompt_tokens": 1665,
+    "prompt_s": 0.43,
+    "out_tokens": 517,
+    "gen_s": 7.08,
+    "done_reason": "stop"
+  }
+]

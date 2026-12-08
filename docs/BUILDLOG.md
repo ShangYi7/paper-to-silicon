@@ -1,5 +1,13 @@
 # Build log
 
+## 2026-12-08 — 真實首輪失敗與後續修復 fixture
+
+- 在獨立工作樹以既有 FastAPI TestClient、Ollama HTTP、iverilog/vvp 錄製 `eval/sketches/synthetic/11_combo_lock.png`；vision 為 `qwen3-vl:8b-instruct`，coder 為 `qwen2.5-coder:7b`。未修改後端、生成 RTL 或 wrapper；共用原始專案 GPU 鎖。
+- 完整草圖 run `edea36fcf563` 雖於第 2 輪通過，但 vision 把 LOCKED 在 key=00 的保持讀成 ALARM，與真值不等價，因此未採用。改用公開的 `spec_override`，實際規格為 `eval/sketches/synthetic/11_combo_lock.json`：第一次 GT run 首輪通過，第二次 GT run 取得真實的首輪失敗、第二輪成功；三個 run 共 5 attempts，全部原始證據保留於 `shared/fixtures/real_repair/raw/`。
+- 選定 run `gt-combo-lock-2` 首輪將 OPEN 與 ALARM 都編成 2'b11，導致應警報時解鎖，58 項檢查失敗 13 項；模型收到真實錯誤後自行把狀態編碼與暫存器改成 3-bit，第二輪 58 項全過，總耗時約 19.27 秒。
+- `shared/fixtures/real_repair/` 保存相同契約的 events JSON/SSE、spec、WaveDrom VCD、board request/response、top.v，以及錄製來源與重現工具。固定資料重播、額外三組真值種子、全部 20 組狀態／輸入與 FastAPI 載入路徑通過；前端既有消費函式測試、typecheck、lint、16 tests 及後端 12 規格 selftest 通過。
+- 錄製邊界是 GT spec → code/repair，不代表草圖辨識成功；TestClient 不驗證 TCP 串流。未接入 UI 選單，未做瀏覽器、實體硬體、部署驗收。詳細證據見 fixture README 與 validation.json；純測試資料與紀錄，版號不變。
+
 ## 2026-12-07
 - Project started. Idea chosen: hand-drawn FSM sketch → Verilog → iverilog self-repair loop → virtual board.
 - Constraint: no FPGA board, no paid API → local Ollama models (Qwen2.5-VL 7B, Qwen2.5-Coder 7B) on RTX 3060 Ti 8 GB; virtual board in the browser.

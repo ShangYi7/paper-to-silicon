@@ -1,0 +1,30 @@
+{
+  "attempt_replay": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "failure_stage": "sim",
+      "sim_log": "VCD info: dumpfile wave.vcd opened for output.\nFAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL step 6: in state K1 with inputs key=2'b11 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL step 14: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL step 21: in state K1 with inputs key=2'b11 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL step 32: in state K1 with inputs key=2'b11 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL step 33: in state ALARM with inputs key=2'b01 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0\nFAIL 13 of 58 checks mismatched\ntb.v:553: $finish called at 590000 (1ps)"
+    },
+    {
+      "attempt": 2,
+      "passed": true,
+      "failure_stage": null,
+      "sim_log": "VCD info: dumpfile wave.vcd opened for output.\nPASS all 58 checks\ntb.v:553: $finish called at 590000 (1ps)"
+    }
+  ],
+  "ground_truth_seeds": [
+    7,
+    99,
+    2026
+  ],
+  "board_state_input_pairs": 20,
+  "board_cycles": 41,
+  "api_replay": [
+    "events SSE",
+    "vcd",
+    "top.v",
+    "board"
+  ],
+  "passed": true
+}

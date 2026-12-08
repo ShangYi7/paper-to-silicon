@@ -1,0 +1,42 @@
+[
+  {
+    "model": "qwen3-vl:8b-instruct",
+    "wall_s": 23.17,
+    "load_s": 11.71,
+    "prompt_tokens": 2105,
+    "prompt_s": 1.93,
+    "out_tokens": 192,
+    "gen_s": 7.02,
+    "done_reason": "stop"
+  },
+  {
+    "model": "qwen3-vl:8b-instruct",
+    "wall_s": 21.54,
+    "load_s": 0.04,
+    "prompt_tokens": 2550,
+    "prompt_s": 0.21,
+    "out_tokens": 461,
+    "gen_s": 18.86,
+    "done_reason": "stop"
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "wall_s": 17.34,
+    "load_s": 6.57,
+    "prompt_tokens": 1328,
+    "prompt_s": 0.62,
+    "out_tokens": 550,
+    "gen_s": 7.82,
+    "done_reason": "stop"
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "wall_s": 10.61,
+    "load_s": 0.01,
+    "prompt_tokens": 1729,
+    "prompt_s": 0.47,
+    "out_tokens": 555,
+    "gen_s": 7.81,
+    "done_reason": "stop"
+  }
+]

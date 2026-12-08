@@ -1,0 +1,15 @@
+{
+  "ollama": true,
+  "models": [
+    "qwen3-vl:8b-instruct",
+    "qwen2.5vl:3b",
+    "qwen2.5vl:7b",
+    "qwen2.5-coder:7b"
+  ],
+  "vision_model_ready": true,
+  "coder_model_ready": true,
+  "iverilog": true,
+  "vision_model": "qwen3-vl:8b-instruct",
+  "coder_model": "qwen2.5-coder:7b",
+  "max_attempts": 4
+}

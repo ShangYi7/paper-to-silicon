@@ -1,0 +1,37 @@
+{
+  "recorded_at": "2026-12-08T13:02:17.165648+08:00",
+  "sketch": "eval/sketches/synthetic/11_combo_lock.png",
+  "ground_truth_spec": "eval/sketches/synthetic/11_combo_lock.json",
+  "vision_model": "qwen3-vl:8b-instruct",
+  "coder_model": "qwen2.5-coder:7b",
+  "coder_temperature": 0.2,
+  "coder_num_ctx": 8192,
+  "vision_num_ctx": 6144,
+  "max_attempts": 4,
+  "gpu_lock": "G:\\code\\Hackathons\\paper-to-silicon\\backend\\.gpu.lock",
+  "transport": "FastAPI TestClient (ASGI in-process); Ollama HTTP; real iverilog/vvp",
+  "runs": [
+    {
+      "run_id": "edea36fcf563",
+      "source": "sketch",
+      "equivalent": false,
+      "passed": true,
+      "attempts": 2
+    },
+    {
+      "run_id": "gt-combo-lock-1",
+      "source": "ground_truth",
+      "passed": true,
+      "attempts": 1
+    },
+    {
+      "run_id": "gt-combo-lock-2",
+      "source": "ground_truth",
+      "passed": true,
+      "attempts": 2
+    }
+  ],
+  "selected_run": "gt-combo-lock-2",
+  "actual_spec": "eval/sketches/synthetic/11_combo_lock.json",
+  "source_commit": "b5eef6743cb46c1b55c15a0482d827befba77315"
+}
