@@ -71,6 +71,8 @@ class ConfirmFlowTest(unittest.TestCase):
         self._saved = (config.RUNS_DIR, config.CONFIRM_TIMEOUT_S, app_mod.vision_phase, app_mod.build_phase)
         self._compile = app_mod.board_sim.ensure_compiled
         config.RUNS_DIR = self.tmp
+        self._root = app_mod._RUNS_ROOT
+        app_mod._RUNS_ROOT = self.tmp
         config.CONFIRM_TIMEOUT_S = 30
         app_mod.vision_phase = fake_vision
         app_mod.build_phase = fake_build
@@ -88,6 +90,7 @@ class ConfirmFlowTest(unittest.TestCase):
         app_mod.board_sim.ensure_compiled = self._compile
         app_mod.RUNS.clear()
         shutil.rmtree(self.tmp, ignore_errors=True)
+        app_mod._RUNS_ROOT = self._root
 
     def start(self, **form) -> app_mod.Run:
         r = self.client.post("/api/runs", files={"image": ("s.png", b"\x89PNG fake", "image/png")}, data=form)

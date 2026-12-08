@@ -10,20 +10,23 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
 import time
-import traceback
 from pathlib import Path
 from typing import Callable
 
 from . import config
 from .llm import LLMError
+from .rtl_guard import rejected_rtl_reason
 from .schema import DesignSpec
-from .sim import check_top_compiles, run_testbench, trim_sim_log
+from .sim import SimResult, check_top_compiles, run_testbench, trim_sim_log
 from .stages import VisionError, generate_rtl, repair_rtl, vision_to_spec
 from .tbgen import build_steps, generate_testbench
 from .wrapper import generate_top
 
 Emit = Callable[[dict], None]
+logger = logging.getLogger(__name__)
+INTERNAL_ERROR = "Internal processing error. Please try again."
 
 
 def new_summary(mode: str) -> dict:
@@ -68,15 +71,14 @@ def vision_phase(
             spec, info = spec_override, {"vision_seconds": 0.0, "retried": False}
         else:
             spec, info = vision_to_spec(image_bytes or b"")
-    except (VisionError, LLMError, Exception) as e:  # noqa: BLE001
+    except Exception as e:
         summary["failure_stage"] = "vision"
-        summary["failure_reason"] = str(e)[:500]
+        logger.exception("Vision processing failed")
+        summary["failure_reason"] = INTERNAL_ERROR
         summary["vision_seconds"] = round(time.perf_counter() - t0, 2)
         if isinstance(e, VisionError):
             (workdir / "vision_raw.txt").write_text(e.raw, encoding="utf-8")
-        elif not isinstance(e, LLMError):
-            summary["traceback"] = traceback.format_exc()
-        emit({"type": "error", "stage": "vision", "message": str(e)[:1000]})
+        emit({"type": "error", "stage": "vision", "message": INTERNAL_ERROR})
         emit({"type": "done", "passed": False, "attempts": 0})
         write_summary(workdir, summary)
         return None
@@ -98,7 +100,7 @@ def build_phase(
     """spec -> tb.v / top.v -> RTL + sim + repair loop。回傳 summary（也寫到 workdir/summary.json）。"""
     t0 = time.perf_counter()
     mode = summary.get("mode", "repair")
-    max_attempts = 1 if mode == "baseline" else (max_attempts or config.MAX_ATTEMPTS)
+    max_attempts = 1 if mode == "baseline" else max(1, min(4, max_attempts or config.MAX_ATTEMPTS))
 
     tb, warnings = generate_testbench(spec)
     top, mapping = generate_top(spec)
@@ -132,21 +134,28 @@ def build_phase(
                     code, raw, secs2 = repair_rtl(spec, prev_code, failure_kind, error_log, repeated=True)
                     secs += secs2
                     summary["repeat_retries"] = summary.get("repeat_retries", 0) + 1
-        except LLMError as e:
+        except LLMError:
+            logger.exception("RTL model call failed")
             summary["failure_stage"] = "llm"
-            summary["failure_reason"] = str(e)[:500]
-            emit({"type": "error", "stage": "rtl", "message": str(e)})
+            summary["failure_reason"] = INTERNAL_ERROR
+            emit({"type": "error", "stage": "rtl", "message": INTERNAL_ERROR})
             break
         summary["llm_seconds"] += secs
         att_dir = workdir / f"attempt{attempt}"
         att_dir.mkdir(exist_ok=True)
-        (att_dir / "design.v").write_text(code, encoding="utf-8")
         (att_dir / "raw_reply.txt").write_text(raw, encoding="utf-8")
-        (workdir / "design.v").write_text(code, encoding="utf-8")
 
         emit({"type": "stage", "stage": "sim", "attempt": attempt})
         (workdir / "wave.vcd").unlink(missing_ok=True)  # 避免 compile 失敗時留下上一輪的舊波形
-        res = run_testbench(workdir)
+        rejected = rejected_rtl_reason(code)
+        if rejected:
+            # NOTE: 禁止內容只留在原始回覆與事件，不寫入任何可編譯的 design.v。
+            (workdir / "design.v").unlink(missing_ok=True)
+            res = SimResult(False, False, rejected, "")
+        else:
+            (att_dir / "design.v").write_text(code, encoding="utf-8")
+            (workdir / "design.v").write_text(code, encoding="utf-8")
+            res = run_testbench(workdir)
         compile_log = res.compile_log
         # testbench 過了之後，再確認 board wrapper 也接得起來（port 名稱對不上會在這裡抓到）
         if res.passed:

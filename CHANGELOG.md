@@ -2,6 +2,27 @@
 
 ## 更新日期：2026-12-08
 
+### 阻擋 AI 設計檔讀寫主機，限制後端佇列與執行資料
+
+- 現象：AI 產生的 Verilog 可以夾帶主機檔案或系統 task；上傳一次讀完整檔、背景 run 與舊資料沒有上限，內部例外也可能把主機路徑或診斷內容送到前端。
+- 技術解法：`rtl_guard.py` 在 pipeline 寫入 `design.v` 前拒絕反引號 include／define、指定主機 task、註解分隔 directive 與跳脫識別符，拒絕作為 compile failure 進入最多四輪 repair；確定產生的 testbench／wrapper 不套用限制。`app.py` 在鎖內保留上傳／排隊／確認／執行名額，滿額回 429；上傳每次最多讀 64 KiB，預設超過 20 MiB 就 413。板子事件、trace 與 duration 預設上限為 500／5000／5000。按請求清理過期或超量的完成資料，保留活動 run、pending 與 API lease；限定本工作區 runs 子目錄，拒絕 symlink／junction，失敗清理不刪既有碰撞目錄。
+- 錯誤與設定：內部例外改由 logging 診斷，API／SSE／summary 使用固定通用訊息；輸入驗證保留。`IVERILOG_BIN` 預設空、用 `shutil.which` 探測，保留明確路徑；新增伺服器端資源環境變數與 README 本機限定警語。拒絕清單不是完整沙箱，傳輸層／單 process／清理時機等限制已記錄。
+- 驗證：完整 backend unittest 34 項、真實 simulator selftest 12 組、compileall、`git diff --check` 通過；一次真實 Ollama coder run 以 toggle 真值 spec 跳過 vision／HTTP confirm-spec，第一輪成功、12.8 秒、`PASS all 30 checks`。後端未設定型別／lint；未驗收實體 FPGA 或公開部署。詳見 `docs/backend-hardening.md`。
+- **修改檔案**：
+  - `backend/rtl_guard.py`
+  - `backend/app.py`
+  - `backend/config.py`
+  - `backend/pipeline.py`
+  - `backend/sim.py`
+  - `backend/.env.example`
+  - `backend/tests/test_confirm.py`
+  - `backend/tests/test_hardening.py`
+  - `README.md`
+  - `docs/SPEC.md`
+  - `docs/BUILDLOG.md`
+  - `docs/backend-hardening.md`
+  - `CHANGELOG.md`
+
 ### 先確認模型讀到的 spec，再寫 Verilog
 
 - 現象：vision model 讀反一條箭頭時，後面的 code model 會照錯的 spec 寫出「通過 testbench 但電路是錯的」Verilog，使用者沒有機會在花時間 build 之前更正。

@@ -14,7 +14,7 @@ Hackathon: AI OpenBuild (Devpost). Deadline: **2026-12-10** (Eastern Time). See 
 ## Machine
 
 - Windows 11, RTX 3060 Ti 8 GB, 32 GB RAM.
-- iverilog already installed at `C:\Code-driven\iverilog\bin\` (iverilog + vvp).
+- 安裝 iverilog 與 vvp 並加入 PATH；`IVERILOG_BIN` 預設留空，以 `shutil.which` 探測。也可明確指定兩個工具所在的目錄，缺少工具會回報安裝提示。
 - Ollama is NOT installed yet.
 
 ## Models (local, via Ollama at http://localhost:11434)
@@ -210,6 +210,18 @@ The browser keeps `?run=<id>` in the address bar (live mode) and the edited draf
 (`p2s:draft:<id>`), so a reload or a dropped connection does not lose edits.
 
 **Config.** `CONFIRM_TIMEOUT_S` (default 1800) in `backend/.env`.
+
+### 後端本機執行限制（2026-12-08）
+
+後端會執行 AI 產生的程式，只在本機使用，不可公開暴露。AI 的 `design.v` 在寫入前會拒絕反引號 `include`／`define`、主機檔案讀寫、波形檔案、系統命令與 plusargs 的指定 system task；註解插入 directive 與跳脫識別符也會被阻擋。拒絕會記錄為 compile failure，沿用最多四輪 repair；我們產生的 `tb.v`／`top.v` 不套用這個拒絕清單。這不是完整沙箱，沒有提供 OS 層的檔案、記憶體或網路隔離。
+
+伺服器端環境變數控制資源限制：`MAX_ACTIVE_RUNS=8` 包含上傳、排隊、執行與等待確認，滿額回 429；重新啟動後尚未到期的確認 run 也計入。`MAX_UPLOAD_BYTES=20971520` 為上傳大小上限，應用程式每次最多讀取 64 KiB，多讀一個位元組確認超限後回 413，不讀取剩餘內容。FastAPI multipart 解析仍會先將請求放入 UploadFile 的暫存檔，因此這不是 HTTP 傳輸層的大小限制。
+
+板子 API 的 `MAX_BTN_EVENTS=500`、`MAX_BTN_TRACE=5000`、`MAX_BTN_DURATION=5000` 限制清單與 duration，原有 cycles 仍為 1～5000，duration 下限為 1。上述設定只由營運方控制，不接受前端覆寫。
+
+每次 API 請求會清理完成且未使用的 run：`RUN_RETENTION_S=86400`、`MAX_RETAINED_RUNS=100` 分別控制保留秒數與總數，優先移除最舊資料。記憶體 RUNS 與磁碟一起清除；活動 run、尚未到期的確認檔案與 API 正在使用的 run 優先保留，可能暫時超出保留數量。閒置且沒有請求時不執行清理。清理和 API 僅接受本工作區 `backend/runs/` 的直接 run 子目錄，拒絕根目錄或子目錄的符號連結／junction；不支援把 `RUNS_DIR` 指到其他位置。此 admission 與清理機制適用單一 API process，不支援多個 uvicorn worker 共同管理同一 runs 目錄。
+
+內部例外的診斷寫入伺服器 logging，client 只取得固定通用錯誤；正常的輸入驗證訊息仍保留。不要把此限制當作公開部署或實體 FPGA 驗收。
 
 **Frontend.** `frontend/src/screens/ConfirmStep.tsx` shows the photo next to an editable diagram
 (`components/EditableDiagram.tsx`): click an arrow to flip it, click a label to edit the condition, add or

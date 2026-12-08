@@ -1,6 +1,7 @@
 """iverilog / vvp 執行器 (sim runner)：compile、跑 testbench、抓 log 與 VCD。"""
 from __future__ import annotations
 
+import logging
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,8 +43,9 @@ def _run(cmd: list[str], cwd: Path, timeout: float) -> tuple[int, str, bool]:
     except subprocess.TimeoutExpired as e:
         out = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
         return -1, out + "\n[timeout]", True
-    except FileNotFoundError as e:
-        return -2, f"simulator not found: {e}. Set IVERILOG_BIN.", False
+    except FileNotFoundError:
+        logging.getLogger(__name__).exception("Simulation tool not found")
+        return -2, "Simulator not found. Install iverilog and vvp on PATH or set IVERILOG_BIN.", False
 
 
 def _clean(log: str, workdir: Path) -> str:

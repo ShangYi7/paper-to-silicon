@@ -151,3 +151,9 @@ correctly implements a spec the vision model misread. The repair loop fixes ever
 - A PASS in the UI means "Verilog matches the extracted spec", not "matches the drawing". The spec + auto-fix
   notes are in the `spec` event so the user can check them.
 - Moore FSMs only (Mealy specs are treated as Moore). At most 10 input bits in total (the testbench enumerates input vectors).
+
+## 2026-12-08：後端本機資安加固
+
+針對 AI RTL 到主機模擬器的信任邊界，在任何 `design.v` 寫入前加入拒絕清單，禁止反引號 include／define 與指定主機檔案／系統 task；拒絕沿用 compile failure 與最多四輪修復，沒有將它宣稱為沙箱。API 增加伺服器控制的 admission、分塊上傳、板子輸入上限、完成 run 的期限／數量清理與連結路徑防護，並將內部錯誤留在 logging。iverilog 預設從 PATH 探測，README 加上不得公開暴露的警語。
+
+完整後端 unittest 34 項通過（既有 14、新增 20），既有 simulator selftest 的 12 組真實 iverilog 測試通過，compileall 與 diff 格式檢查通過；後端沒有設定型別檢查或 lint。一次真實 Ollama run 使用 `eval/sketches/synthetic/02_toggle.json` 真值 spec，明確取得主專案共用 GPU 鎖，未走 vision 或 HTTP confirm-spec；coder `qwen2.5-coder:7b` 第一輪成功，12.8 秒，`PASS all 30 checks`。本機證據在忽略目錄 `backend/runs/hardening-validation/`，完整命令、結果、限制見 `docs/backend-hardening.md`；未進行實體 FPGA、瀏覽器或公開部署驗收。

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -43,7 +44,7 @@ VISION_MAX_SIDE: int = int(_env("VISION_MAX_SIDE", "896"))
 DISABLE_THINKING: bool = _env("DISABLE_THINKING", "1") == "1"
 
 # --- Simulation ---
-IVERILOG_BIN: Path = Path(_env("IVERILOG_BIN", r"C:\Code-driven\iverilog\bin"))
+IVERILOG_BIN: str = _env("IVERILOG_BIN", "").strip()
 SIM_TIMEOUT_S: float = float(_env("SIM_TIMEOUT_S", "20"))
 MAX_ATTEMPTS: int = int(_env("MAX_ATTEMPTS", "4"))
 # 人工確認 spec 的等待上限（秒）。等待時不佔 GPU；逾時就結束這個 run，不會卡住後面的人。
@@ -60,10 +61,26 @@ CORS_ORIGINS: list[str] = [
     if o.strip()
 ]
 
+# NOTE: 資源限額由營運方控制，等待人工確認也佔用 admission，避免無限建立背景執行緒。
+MAX_ACTIVE_RUNS: int = max(1, int(_env("MAX_ACTIVE_RUNS", "8")))
+MAX_UPLOAD_BYTES: int = max(1, int(_env("MAX_UPLOAD_BYTES", str(20 * 1024 * 1024))))
+MAX_BTN_EVENTS: int = max(1, int(_env("MAX_BTN_EVENTS", "500")))
+MAX_BTN_TRACE: int = max(1, int(_env("MAX_BTN_TRACE", "5000")))
+MAX_BTN_DURATION: int = max(1, int(_env("MAX_BTN_DURATION", "5000")))
+RUN_RETENTION_S: float = max(0, float(_env("RUN_RETENTION_S", "86400")))
+MAX_RETAINED_RUNS: int = max(1, int(_env("MAX_RETAINED_RUNS", "100")))
+
 
 def iverilog_exe() -> str:
-    return str(IVERILOG_BIN / ("iverilog.exe" if os.name == "nt" else "iverilog"))
+    return _tool_exe("iverilog")
 
 
 def vvp_exe() -> str:
-    return str(IVERILOG_BIN / ("vvp.exe" if os.name == "nt" else "vvp"))
+    return _tool_exe("vvp")
+
+
+def _tool_exe(name: str) -> str:
+    """明確設定優先，否則探測 PATH；缺少工具時保留名稱供 runner 回報。"""
+    if IVERILOG_BIN:
+        return str(Path(IVERILOG_BIN) / (name + ".exe" if os.name == "nt" else name))
+    return shutil.which(name) or name

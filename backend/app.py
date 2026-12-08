@@ -9,14 +9,20 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import os
+import re
+import shutil
+import stat
 import threading
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
@@ -24,11 +30,12 @@ from . import board as board_sim
 from . import config, llm
 from .confirm import validate_user_spec
 from .gpulock import gpu_lock
-from .pipeline import build_phase, new_summary, spec_warnings, vision_phase, write_summary
+from .pipeline import INTERNAL_ERROR, build_phase, new_summary, spec_warnings, vision_phase, write_summary
 from .schema import DesignSpec
 from .vcd import vcd_to_wavedrom
 
 app = FastAPI(title="Paper → Silicon backend", version="0.2.0")
+logger = logging.getLogger(__name__)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
@@ -56,6 +63,7 @@ class Run:
         self.cancelled = False
         self.wake = threading.Event()
         self._lock = threading.Lock()
+        self.updated_at = time.time()
 
     @property
     def finished(self) -> bool:
@@ -84,13 +92,135 @@ class Run:
 
 RUNS: dict[str, Run] = {}
 _runs_lock = threading.Lock()
+_uploading = 0
+_leases: dict[str, int] = {}
+_RUNS_ROOT = config.BACKEND_DIR / "runs"
+
+
+def _is_link(path: Path) -> bool:
+    """Python 3.11 也能辨識 Windows junction，不依賴新版 Path.is_junction。"""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return path.is_symlink() or bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _safe_run_path(path: Path) -> bool:
+    """只接受本工作區 runs 的直接子目錄，拒絕符號連結與 Windows junction。"""
+    root = config.RUNS_DIR
+    return (root.absolute() == _RUNS_ROOT.absolute() and not _is_link(root) and path.parent == root
+            and bool(re.fullmatch(r"[A-Za-z0-9-]+", path.name))
+            and not _is_link(path)
+            and path.resolve().parent == root.resolve())
+
+
+def _remove_run_dir(path: Path) -> None:
+    """刪除前重新確認目錄歸屬，遇到任一連結就保留整個 run。"""
+    if not _safe_run_path(path) or not path.is_dir():
+        return
+    # NOTE: 不追蹤內層連結，避免清理碰到其他工作區或主機檔案。
+    for parent, directories, files in os.walk(path, followlinks=False):
+        for name in directories + files:
+            child = Path(parent) / name
+            if _is_link(child):
+                return
+    shutil.rmtree(path)
+
+
+def _cleanup_runs() -> None:
+    """由請求觸發清理；呼叫者持有 _runs_lock，與 admission／讀取互斥。"""
+    now = time.time()
+    root = config.RUNS_DIR
+    paths = {p.name: p for p in root.iterdir() if _safe_run_path(p) and p.is_dir()} if root.exists() else {}
+    ages: dict[str, float] = {}
+    for run_id in paths.keys() | RUNS.keys():
+        run = RUNS.get(run_id)
+        path = paths.get(run_id)
+        if _leases.get(run_id) or (run is not None and not run.finished):
+            continue
+        if path is not None and _pending_active(path, now):
+            continue
+        ages[run_id] = max(run.updated_at if run else 0, path.stat().st_mtime if path else 0)
+    count = len(paths.keys() | RUNS.keys())
+    for run_id, updated in sorted(ages.items(), key=lambda item: item[1]):
+        if now - updated <= config.RUN_RETENTION_S and count <= config.MAX_RETAINED_RUNS:
+            continue
+        try:
+            if run_id in paths:
+                _remove_run_dir(paths[run_id])
+                if paths[run_id].exists():
+                    continue
+            RUNS.pop(run_id, None)
+            count -= 1
+        except OSError:
+            logger.exception("Run cleanup failed: %s", run_id)
+
+
+def _pending_active(path: Path, now: float) -> bool:
+    """重啟後保留尚未到期的確認；過期資料仍可按保留期限清除。"""
+    pending = path / "pending.json"
+    if not pending.exists():
+        return False
+    try:
+        data = json.loads(pending.read_text(encoding="utf-8"))
+        return float(data.get("deadline") or 0) >= now
+    except (OSError, ValueError, TypeError, AttributeError):
+        logger.exception("Invalid pending run metadata: %s", path.name)
+        return False
+
+
+def _active_count() -> int:
+    """將尚未載入記憶體的確認 run 也算進名額，重啟不會繞過上限。"""
+    active = {key for key, run in RUNS.items() if not run.finished}
+    root = config.RUNS_DIR
+    if root.exists():
+        active.update(path.name for path in root.iterdir()
+                      if path.name not in RUNS and _safe_run_path(path)
+                      and path.is_dir() and _pending_active(path, time.time()))
+    return _uploading + len(active)
+
+
+def _finish_run(run: Run) -> None:
+    """即使清除暫存狀態失敗，也必須釋放 admission。"""
+    try:
+        run.clear_pending()
+    except OSError:
+        logger.exception("Failed to clear pending run: %s", run.id)
+    finally:
+        with run._lock:
+            run.status = "finished"
+            run.updated_at = time.time()
+
+
+@app.middleware("http")
+async def protect_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """在執行請求期間保留 run；未預期錯誤只寫伺服器日誌。"""
+    match = re.match(r"^/api/runs/([A-Za-z0-9-]+)(?:/|$)", request.url.path)
+    run_id = match.group(1) if match else None
+    with _runs_lock:
+        if run_id:
+            _leases[run_id] = _leases.get(run_id, 0) + 1
+    try:
+        with _runs_lock:
+            _cleanup_runs()
+        return await call_next(request)
+    except Exception:
+        logger.exception("API request failed")
+        return JSONResponse(status_code=500, content={"detail": INTERNAL_ERROR})
+    finally:
+        with _runs_lock:
+            if run_id:
+                _leases[run_id] -= 1
+                if not _leases[run_id]:
+                    del _leases[run_id]
 
 
 def _run_dir(run_id: str) -> Path:
-    if not run_id.replace("-", "").isalnum():
+    if not re.fullmatch(r"[A-Za-z0-9-]+", run_id):
         raise HTTPException(400, "bad run id")
     d = config.RUNS_DIR / run_id
-    if not d.exists():
+    if not _safe_run_path(d) or not d.is_dir():
         raise HTTPException(404, "run not found")
     return d
 
@@ -134,8 +264,8 @@ def _build(run: Run, spec: DesignSpec, summary: dict) -> None:
     if run.summary and run.summary.get("attempts"):
         try:  # 預先 compile board sim，第一次按按鈕就不用等
             board_sim.ensure_compiled(run.dir)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.exception("Board precompile failed: %s", run.id)
 
 
 def _worker(run: Run, image: bytes) -> None:
@@ -162,13 +292,12 @@ def _worker(run: Run, image: bytes) -> None:
         with run._lock:
             run.status = "building"
         _build(run, spec, summary)
-    except Exception as e:  # noqa: BLE001
-        run.emit({"type": "error", "message": f"internal error: {e}"})
+    except Exception:
+        logger.exception("Run worker failed: %s", run.id)
+        run.emit({"type": "error", "message": INTERNAL_ERROR})
         run.emit({"type": "done", "passed": False, "attempts": 0})
     finally:
-        run.clear_pending()
-        with run._lock:
-            run.status = "finished"
+        _finish_run(run)
 
 
 def _resume(run: Run, summary: dict) -> None:
@@ -179,13 +308,12 @@ def _resume(run: Run, summary: dict) -> None:
             with run._lock:
                 run.status = "building"
             _build(run, spec, summary)
-    except Exception as e:  # noqa: BLE001
-        run.emit({"type": "error", "message": f"internal error: {e}"})
+    except Exception:
+        logger.exception("Run resume failed: %s", run.id)
+        run.emit({"type": "error", "message": INTERNAL_ERROR})
         run.emit({"type": "done", "passed": False, "attempts": 0})
     finally:
-        run.clear_pending()
-        with run._lock:
-            run.status = "finished"
+        _finish_run(run)
 
 
 def _load_run(run_id: str, d: Path) -> Run:
@@ -223,8 +351,12 @@ def _get_run(run_id: str) -> Run:
 
 @app.get("/api/health")
 def health() -> dict:
+    status = llm.health()
+    if "error" in status:
+        logger.warning("Ollama health failed: %s", status["error"])
+        status["error"] = "Ollama is unavailable."
     return {
-        **llm.health(),
+        **status,
         "iverilog": Path(config.iverilog_exe()).exists(),
         "vision_model": config.VISION_MODEL,
         "coder_model": config.CODER_MODEL,
@@ -239,22 +371,51 @@ async def create_run(
     mode: str = Form("repair"),
     auto_confirm: bool = Form(False),
 ) -> dict:
+    global _uploading
     if mode not in ("repair", "baseline"):
         raise HTTPException(400, "mode must be 'repair' or 'baseline'")
-    data = await image.read()
-    if not data:
-        raise HTTPException(400, "empty image")
-    if len(data) > 20 * 1024 * 1024:
-        raise HTTPException(413, "image too large (max 20 MB)")
-    run_id = uuid.uuid4().hex[:12]
-    run = Run(run_id, mode, auto_confirm)
-    run.dir.mkdir(parents=True, exist_ok=True)
-    suffix = Path(image.filename or "sketch.png").suffix.lower() or ".png"
-    (run.dir / f"input{suffix if suffix in ('.png', '.jpg', '.jpeg', '.webp') else '.png'}").write_bytes(data)
     with _runs_lock:
-        RUNS[run_id] = run
-    threading.Thread(target=_worker, args=(run, data), daemon=True).start()
-    return {"run_id": run_id}
+        if _active_count() >= config.MAX_ACTIVE_RUNS:
+            raise HTTPException(429, "Run queue is full. Please try again later.")
+        _uploading += 1
+    run: Run | None = None
+    created = False
+    try:
+        data = bytearray()
+        while True:
+            chunk = await image.read(min(64 * 1024, config.MAX_UPLOAD_BYTES + 1 - len(data)))
+            if not chunk:
+                break
+            data.extend(chunk)
+            if len(data) > config.MAX_UPLOAD_BYTES:
+                raise HTTPException(413, "Image exceeds the server upload limit.")
+        if not data:
+            raise HTTPException(400, "empty image")
+        run = Run(uuid.uuid4().hex[:12], mode, auto_confirm)
+        if not _safe_run_path(run.dir):
+            raise RuntimeError("Unsafe runs root")
+        run.dir.mkdir(parents=True, exist_ok=False)
+        created = True
+        suffix = Path(image.filename or "sketch.png").suffix.lower()
+        (run.dir / f"input{suffix if suffix in ('.png', '.jpg', '.jpeg', '.webp') else '.png'}").write_bytes(data)
+        with _runs_lock:
+            RUNS[run.id] = run
+            threading.Thread(target=_worker, args=(run, bytes(data)), daemon=True).start()
+        return {"run_id": run.id}
+    except BaseException:
+        # NOTE: 上傳取消、寫檔或啟動 thread 失敗都歸還名額，且只清理這次建立的 run。
+        if run is not None and created:
+            with _runs_lock:
+                if RUNS.get(run.id) is run:
+                    RUNS.pop(run.id)
+                try:
+                    _remove_run_dir(run.dir)
+                except OSError:
+                    logger.exception("Failed to remove incomplete run: %s", run.id)
+        raise
+    finally:
+        with _runs_lock:
+            _uploading -= 1
 
 
 HEARTBEAT_S = 10.0
@@ -363,14 +524,14 @@ def get_top(run_id: str) -> str:
 class BtnEvent(BaseModel):
     cycle: int = Field(ge=0)
     btn: int = Field(ge=0, le=3)
-    duration: int = Field(1, ge=1)
+    duration: int = Field(1, ge=1, le=config.MAX_BTN_DURATION)
 
 
 class BoardRequest(BaseModel):
     cycles: int = Field(200, ge=1, le=5000)
-    btn_events: list[BtnEvent] = Field(default_factory=list)
+    btn_events: list[BtnEvent] = Field(default_factory=list, max_length=config.MAX_BTN_EVENTS)
     # 另一種寫法：直接給每個 cycle 的 btn[3:0] bitmask（有給就忽略 btn_events）
-    btn_trace: list[int] | None = None
+    btn_trace: list[int] | None = Field(None, max_length=config.MAX_BTN_TRACE)
 
 
 @app.post("/api/runs/{run_id}/board")
@@ -380,8 +541,9 @@ def board(run_id: str, req: BoardRequest) -> dict:
     try:
         return board_sim.simulate(d, req.cycles, [e.model_dump() for e in req.btn_events], req.btn_trace)
     except board_sim.BoardError as e:
+        logger.exception("Board simulation failed: %s", run_id)
         code = 409 if "no design" in str(e) else 422
-        raise HTTPException(code, str(e)) from e
+        raise HTTPException(code, "Board simulation failed. Please try again.") from e
 
 
 @app.post("/api/runs/{run_id}/board/warmup")
@@ -391,7 +553,8 @@ def board_warmup(run_id: str) -> dict:
     try:
         _, compiled = board_sim.ensure_compiled(d)
     except board_sim.BoardError as e:
-        raise HTTPException(409, str(e)) from e
+        logger.exception("Board warmup failed: %s", run_id)
+        raise HTTPException(409, "Board simulation is not ready.") from e
     return {"ready": True, "compiled": compiled}
 
 

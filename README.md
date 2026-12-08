@@ -1,5 +1,7 @@
 # Paper → Silicon
 
+警告：後端會執行 AI 產生的程式，只能在本機執行，不可公開暴露。
+
 Hand-drawn FSM sketch → structured spec → Verilog → iverilog simulation with a self-repair
 loop → animated on a virtual dev board in the browser. See `docs/SPEC.md` for the architecture.
 
