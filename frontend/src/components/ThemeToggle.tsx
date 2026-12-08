@@ -1,0 +1,41 @@
+// 淺色 / 深色切換；預設跟隨系統，選擇會記在 localStorage
+import { useEffect, useState } from 'react';
+import { IconMoon, IconSun } from './Icons';
+
+type Theme = 'light' | 'dark' | 'system';
+
+function read(): Theme {
+  try {
+    const v = localStorage.getItem('p2s-theme');
+    if (v === 'light' || v === 'dark') return v;
+  } catch {
+    /* 私密視窗可能不能用 storage */
+  }
+  const q = new URLSearchParams(window.location.search).get('theme');
+  return q === 'light' || q === 'dark' ? q : 'system';
+}
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>(read);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+    try {
+      if (theme === 'system') localStorage.removeItem('p2s-theme');
+      else localStorage.setItem('p2s-theme', theme);
+    } catch {
+      /* ignore */
+    }
+  }, [theme]);
+
+  const isDark =
+    theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  return (
+    <button className="btn icon" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+      {isDark ? <IconSun /> : <IconMoon />}
+    </button>
+  );
+}
