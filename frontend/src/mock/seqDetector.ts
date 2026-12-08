@@ -54,7 +54,9 @@ module tb;
         errors = errors + 1;
       end
     end
-    if (errors == 0) $display("PASS");
+    // 與後端產生的 testbench 同一種總結行，畫面的檢查數才會一致
+    if (errors == 0) $display("PASS all 10 checks");
+    else $display("FAIL %0d of 10 checks mismatched", errors);
     $finish;
   end
 endmodule
@@ -119,7 +121,7 @@ export const seqEvents: RunEvent[] = [
     verilog: base,
     testbench,
     compile_log: '',
-    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nFAIL bit 7: hit=0 expected=1\ntb.v:27: $finish called at 112000 (1ps)',
+    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nFAIL bit 7: hit=0 expected=1\nFAIL 1 of 10 checks mismatched\ntb.v:28: $finish called at 112000 (1ps)',
     passed: false,
     failure_stage: 'sim',
     duration_s: 4.6,
@@ -132,7 +134,7 @@ export const seqEvents: RunEvent[] = [
     verilog: fixed,
     testbench,
     compile_log: '',
-    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nPASS\ntb.v:27: $finish called at 112000 (1ps)',
+    sim_log: 'VCD info: dumpfile wave.vcd opened for output.\nPASS all 10 checks\ntb.v:28: $finish called at 112000 (1ps)',
     passed: true,
     failure_stage: null,
     duration_s: 3.9,

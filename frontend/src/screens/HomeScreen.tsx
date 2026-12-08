@@ -1,5 +1,5 @@
 // 首頁（New run）：上傳照片，或從範例開跑。範例列直接顯示「照片 → 讀出來的狀態圖」，讓結果一眼可見。
-import { EXAMPLES, type ExampleId } from '../examples';
+import { EXAMPLES, sourceOf, type ExampleId } from '../examples';
 import { DropPanel } from '../components/DropPanel';
 import { StateDiagram } from '../components/StateDiagram';
 import { IconPlay } from '../components/Icons';
@@ -59,7 +59,7 @@ export function HomeScreen({ mode, onFile, onExample }: Props) {
                   </div>
                   <div className="example-text">
                     <p className="example-title">
-                      {ex.title} <span className="pill pill-neutral">{ex.source}</span>
+                      {ex.title} <span className={`pill source-pill${sourceOf(ex).scripted ? ' scripted' : ''}`}>{sourceOf(ex).label}</span>
                     </p>
                     <p className="example-blurb">{ex.blurb}</p>
                     <button className="btn" onClick={() => onExample(id)}>

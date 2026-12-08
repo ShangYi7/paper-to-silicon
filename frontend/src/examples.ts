@@ -18,7 +18,10 @@ export interface Example {
   blurb: string;
   /** Recorded run = 模型真實跑出來的事件；Scripted demo = 腳本化的示範；Sample run = 手寫的範例事件 */
   source: 'Recorded run' | 'Scripted demo' | 'Sample run';
+  /** 畫面顯示用的壓縮圖（WebP，約 40 到 90 KB） */
   image: string;
+  /** live 模式送給 vision model 的原始 PNG（eval 用的同一張，不重新壓縮以免影響辨識） */
+  upload: string;
   spec: DesignSpec;
   /** mock 的確認步驟顯示的「模型讀到的」spec；沒有就等於 spec（讀對了） */
   visionSpec?: DesignSpec;
@@ -46,11 +49,12 @@ export const EXAMPLES = {
     title: 'Traffic light',
     blurb: 'Shows the confirm step: one arrow is read backwards and you flip it. The build after it is scripted.',
     source: 'Scripted demo',
-    image: `${import.meta.env.BASE_URL}examples/traffic_light.png`,
+    image: `${import.meta.env.BASE_URL}examples/traffic_light.webp`,
+    upload: `${import.meta.env.BASE_URL}examples/traffic_light.png`,
     spec: tlSpec,
     visionSpec: trafficLightMisread,
     confirmNote:
-      'Scripted demo. The misread arrow is staged to show the most common vision mistake from the eval, and the repair below uses hand-written Verilog.',
+      'Hand-written sample. The misread arrow is staged to show the most common vision mistake from the eval, and the repair below uses hand-written Verilog.',
     events: sharedEvents as RunEvent[],
     wave: sharedWave as WaveJson,
   },
@@ -59,7 +63,8 @@ export const EXAMPLES = {
     title: 'Combo lock',
     blurb: 'Real recording. Attempt 1 fails 13 of 58 checks because two states share an encoding; the model repairs it.',
     source: 'Recorded run',
-    image: `${import.meta.env.BASE_URL}examples/combo_lock.png`,
+    image: `${import.meta.env.BASE_URL}examples/combo_lock.webp`,
+    upload: `${import.meta.env.BASE_URL}examples/combo_lock.png`,
     spec: realSpec as DesignSpec,
     confirmNote:
       'Real recording from qwen2.5-coder:7b. It starts from the hand-checked spec for this sketch, not from the vision model, so there is nothing to fix here.',
@@ -71,7 +76,8 @@ export const EXAMPLES = {
     title: '101 detector',
     blurb: 'Lights an LED each time the input reads 1, 0, 1. Takes three attempts.',
     source: 'Sample run',
-    image: `${import.meta.env.BASE_URL}examples/seq_101.png`,
+    image: `${import.meta.env.BASE_URL}examples/seq_101.webp`,
+    upload: `${import.meta.env.BASE_URL}examples/seq_101.png`,
     spec: seqSpec,
     events: seqEvents,
     wave: seqWave,
@@ -79,3 +85,41 @@ export const EXAMPLES = {
 } satisfies Record<string, Example>;
 
 export type ExampleId = keyof typeof EXAMPLES;
+
+/** 每個執行畫面都要講清楚資料來源（給測試者與看影片的人）：真實錄製 vs 手寫範例 */
+export interface RunSource {
+  /** 標題旁的短標籤 */
+  label: string;
+  /** true = 手寫／腳本資料，畫面不能說「模型讀到」「模型花了幾秒」 */
+  scripted: boolean;
+  /** true = 沒經過 vision model，直接從正確的 spec 開始 */
+  fromCorrectSpec: boolean;
+}
+
+const SOURCES: Record<Example['source'], RunSource> = {
+  'Recorded run': { label: 'Real recording (from the correct spec)', scripted: false, fromCorrectSpec: true },
+  'Scripted demo': { label: 'Hand-written sample', scripted: true, fromCorrectSpec: false },
+  'Sample run': { label: 'Hand-written sample', scripted: true, fromCorrectSpec: false },
+};
+
+/** 首頁卡片與執行畫面共用同一個來源標籤 */
+export function sourceOf(ex: Example): RunSource {
+  return SOURCES[ex.source];
+}
+
+/** mock run id 的格式是 `mock:<exampleId>:<timestamp>`；不認得就回傳 undefined */
+export function exampleForRun(runId: string | undefined): Example | undefined {
+  if (!runId?.startsWith('mock:')) return undefined;
+  const id = runId.split(':')[1];
+  return id in EXAMPLES ? EXAMPLES[id as ExampleId] : undefined;
+}
+
+/** live run 回傳 undefined（真的模型在跑，不需要額外標示） */
+export function runSource(runId: string | undefined): RunSource | undefined {
+  const ex = exampleForRun(runId);
+  return ex ? sourceOf(ex) : undefined;
+}
+
+export function isExampleId(v: string | null): v is ExampleId {
+  return v !== null && Object.prototype.hasOwnProperty.call(EXAMPLES, v);
+}

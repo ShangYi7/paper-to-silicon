@@ -4,15 +4,18 @@ import { IconMoon, IconSun } from './Icons';
 
 type Theme = 'light' | 'dark' | 'system';
 
+// 網址上明確寫了 ?theme= 就以網址為準（分享連結時看到的一致），否則用上次的選擇。
+// 不合法的值由 lib/urlParams 的 paramNotices 顯示提示。
 function read(): Theme {
+  const q = new URLSearchParams(window.location.search).get('theme');
+  if (q === 'light' || q === 'dark' || q === 'system') return q;
   try {
     const v = localStorage.getItem('p2s-theme');
     if (v === 'light' || v === 'dark') return v;
   } catch {
     /* 私密視窗可能不能用 storage */
   }
-  const q = new URLSearchParams(window.location.search).get('theme');
-  return q === 'light' || q === 'dark' ? q : 'system';
+  return 'system';
 }
 
 export function ThemeToggle() {

@@ -19,7 +19,7 @@ function StatusLine({ sim, mode }: { sim: BoardSim; mode: 'live' | 'mock' }) {
       return (
         <p className="sim-status ok" aria-live="polite">
           <span className="dot" aria-hidden="true" />
-          Matches the {source} for {sim.horizon} cycles
+          Matches the {source} on cycles 0 to {Math.max(0, sim.checkedCycles - 1)}
         </p>
       );
     case 'mismatch':
@@ -82,7 +82,8 @@ export function BoardSection({ client, runId, spec, passed }: Props) {
           <div className="side-block">
             <p className="side-label">Stimulus sent</p>
             {recent.length === 0 ? (
-              <p className="side-empty">No presses yet. Click a button on the board or press 1 to 4.</p>
+              <p className="side-empty">No presses yet. <span className="kbd-only">Click a button on the board or press 1 to 4.</span>
+                <span className="touch-only">Tap a button on the board.</span></p>
             ) : (
               <table className="stim">
                 <thead>

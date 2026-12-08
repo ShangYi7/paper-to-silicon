@@ -50,6 +50,9 @@ export function changedLines(before: string, after: string): { removed: string[]
   return { removed, added };
 }
 
+/** log 行可能自己就以句號結尾，接句子前拿掉，避免「assignment..」 */
+const noDot = (s: string) => s.replace(/[.\s]+$/, '');
+
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export interface Finding {
@@ -84,11 +87,13 @@ function findingText(run: RunState): string {
     if (!run.spec) return 'Reading the sketch into states and transitions.';
     if (n === 0) return `Read ${plural(run.spec.states.length, 'state')} and ${plural(run.spec.transitions.length, 'transition')}. Writing Verilog and a testbench.`;
     const last = sorted[n - 1];
-    return `Attempt ${last.attempt}: ${attemptHeadline(last).text}. Repairing.`;
+    // 最後一次已經 PASS、done 事件還沒到的空檔：不能寫「Repairing」
+    if (last.passed) return `Attempt ${last.attempt} passed: ${noDot(attemptHeadline(last).text)}. Finishing up.`;
+    return `Attempt ${last.attempt}: ${noDot(attemptHeadline(last).text)}. Repairing.`;
   }
   if (run.phase !== 'done' || n === 0) return '';
   const last = sorted[n - 1];
-  if (!run.passed) return `No attempt passed after ${n}. Last result: ${attemptHeadline(last).text}.`;
+  if (!run.passed) return `No attempt passed after ${n}. Last result: ${noDot(attemptHeadline(last).text)}.`;
   if (n === 1) return 'Passed the testbench on the first attempt.';
   const prev = sorted[n - 2];
   const { removed, added } = changedLines(prev.verilog, last.verilog);

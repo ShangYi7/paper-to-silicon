@@ -120,12 +120,22 @@ export function Waveform({ wave, error, onRetry }: Props) {
     <div className="wave-wrap">
       <div className="wave-tools">
         <span className="wave-hint" aria-live="polite">
-          {overflow && !fit ? `Swipe to see all ${drawn.cycles} cycles` : `${drawn.cycles} cycles`}
+          {overflow && !fit ? (
+            <>
+              <span className="kbd-only">Scroll sideways to see all {drawn.cycles} cycles</span>
+              <span className="touch-only">Swipe to see all {drawn.cycles} cycles</span>
+            </>
+          ) : (
+            `${drawn.cycles} cycles`
+          )}
         </span>
-        <button className={`btn small${fit ? ' on' : ''}`} aria-pressed={fit} onClick={() => setFit((f) => !f)}>
-          <IconFit size={14} />
-          Fit to width
-        </button>
+        {/* 波形本來就放得下時，「Fit to width」按了不會有變化，不顯示 */}
+        {(overflow || fit) && (
+          <button className={`btn small${fit ? ' on' : ''}`} aria-pressed={fit} onClick={() => setFit((f) => !f)}>
+            <IconFit size={14} />
+            Fit to width
+          </button>
+        )}
       </div>
       <div ref={frame} className={`wave${fit ? ' fit' : ''}${overflow && !fit ? ' scrolls' : ''}`} tabIndex={overflow && !fit ? 0 : -1} aria-label="Testbench waveform">
         {drawn.svg}

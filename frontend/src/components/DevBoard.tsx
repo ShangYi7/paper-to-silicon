@@ -148,7 +148,7 @@ function Switch({ x, y, label, sub, hint, danger, disabled, onPress }: SwitchPro
       }}
       onKeyDown={onKey}
     >
-      <rect x={x - 26} y={y - 26} width={52} height={52} rx={6} className="sw-hit" />
+      <rect x={x - 50} y={y - 52} width={100} height={112} rx={8} className="sw-hit" />
       {[-1, 1].map((sx) =>
         [-1, 1].map((sy) => <rect key={`${sx}${sy}`} x={x + sx * 21 - 3} y={y + sy * 13 - 2} width={6} height={4} rx={1} className="sw-leg" />),
       )}

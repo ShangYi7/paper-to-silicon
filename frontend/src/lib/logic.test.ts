@@ -106,6 +106,16 @@ describe('runFacts', () => {
     expect(f.text).toBe('Passed on attempt 2. The last fix changed one line:');
     expect(f.change).toEqual({ from: 'YELLOW: next_state = GREEN;', to: 'YELLOW: next_state = RED;' });
   });
+  it('does not say "Repairing" once the last attempt passed but done has not arrived', () => {
+    const run = { phase: 'running', spec: sharedSpec as DesignSpec, attempts: recordedAttempts, visited: [], warnings: [], stageLog: [], stageAttempt: 2 } as RunState;
+    const t = runFinding(run).text;
+    expect(t).toBe('Attempt 2 passed: PASS all 31 checks. Finishing up.');
+  });
+  it('does not double the period when a log line already ends with one', () => {
+    const failed = { ...recordedAttempts[0], passed: false, failure_stage: 'compile', compile_log: 'design.v:12: error: bad continuous assignment.\n', sim_log: '' } as AttemptEvent;
+    const run = { phase: 'running', spec: sharedSpec as DesignSpec, attempts: [failed], visited: [], warnings: [], stageLog: [], stageAttempt: 1 } as RunState;
+    expect(runFinding(run).text).toBe('Attempt 1: design.v:12: error: bad continuous assignment. Repairing.');
+  });
   it('reports a stopped run without a change', () => {
     const run = { phase: 'error', error: 'boom', attempts: [], visited: [], warnings: [], stageLog: [], stageAttempt: 1 } as RunState;
     expect(runFinding(run)).toEqual({ text: 'The run stopped: boom' });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { RunClosed, SpecRejected, type RunClient } from '../lib/api';
 import type { RunState } from '../lib/useRun';
+import { runSource } from '../examples';
 import type { DesignSpec, Port } from '../types';
 import {
   addEdge,
@@ -401,6 +402,8 @@ interface Props {
 
 export function ConfirmStep({ client, run, onNew }: Props) {
   const vision = run.visionSpec!;
+  // 真實錄製的 combo lock 沒經過 vision model，標題不能說「模型讀到的」
+  const fromCorrectSpec = client.mode === 'mock' && !!runSource(run.runId)?.fromCorrectSpec;
   const [history, setHistory] = useState<DesignSpec[]>(() => loadDraft(run.runId, vision));
   const draft = history[history.length - 1];
   const edits = history.length - 1;
@@ -571,7 +574,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
     <section className="panel span-12 confirm" aria-labelledby="confirm-h">
       <div className="panel-head">
         <h2 id="confirm-h" className="panel-title">
-          Check what the model read
+          {fromCorrectSpec ? 'Check the spec' : 'Check what the model read'}
         </h2>
         <span className="panel-meta num">
           {edits === 0 ? 'No changes' : `${edits} ${edits === 1 ? 'change' : 'changes'}`}

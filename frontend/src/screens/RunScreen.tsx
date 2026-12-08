@@ -12,6 +12,7 @@ import { IconClock, IconDownload, IconPlus } from '../components/Icons';
 import { BoardSection } from './BoardSection';
 import { ConfirmStep } from './ConfirmStep';
 import { mockMatchesRecording } from '../lib/api';
+import { runSource } from '../examples';
 
 const MAX_ATTEMPTS = 4;
 
@@ -28,7 +29,7 @@ function useElapsed(start?: number, end?: number) {
 
 const portName = (p: { name: string; width: number }) => (p.width > 1 ? `${p.name}[${p.width - 1}:0]` : p.name);
 
-function SpecFacts({ spec, warnings, edited }: { spec: DesignSpec; warnings: string[]; edited?: boolean }) {
+function SpecFacts({ spec, warnings, edited, noteLabel }: { spec: DesignSpec; warnings: string[]; edited?: boolean; noteLabel: string }) {
   return (
     <>
       {edited && <p className="note">You edited the model's reading before the build.</p>}
@@ -66,7 +67,11 @@ function SpecFacts({ spec, warnings, edited }: { spec: DesignSpec; warnings: str
           </tr>
         </tbody>
       </table>
-      {spec.notes && <p className="note">Model note: {spec.notes}</p>}
+      {spec.notes && (
+        <p className="note">
+          {noteLabel}: {spec.notes}
+        </p>
+      )}
       {warnings.map((w) => (
         <p key={w} className="note warn">
           Spec check: {w}
@@ -120,20 +125,32 @@ export function RunScreen({ client, run, onNew }: Props) {
   const checks = last ? checkCounts(last) : undefined;
   const modelTime = sorted.reduce((s, a) => s + (a.duration_s ?? 0), 0);
 
+  const fileName = `${(run.spec ?? run.visionSpec)?.name ?? 'design'}.v`;
+
   const download = useCallback(() => {
     if (!last) return;
     const url = URL.createObjectURL(new Blob([last.verilog], { type: 'text/plain' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${run.spec?.name ?? 'design'}.v`;
+    a.download = fileName;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, [last, run.spec?.name]);
+  }, [last, fileName]);
 
   const title = run.spec?.name ?? run.visionSpec?.name ?? (run.phase === 'error' ? 'Run stopped' : 'Reading sketch');
   const confirming = run.phase === 'confirm' && !!run.visionSpec;
   // demo data：錄好的 build 是照原圖做的；使用者確認的 spec 不一樣時要講清楚，code 與波形不是照修改寫的
   const mockMismatch = client.mode === 'mock' && !!run.runId && !!run.spec && run.edited === true && !mockMatchesRecording(run.runId, run.spec);
+  // demo 的每個畫面都標出資料來源：真實錄製（從正確 spec 開始）或手寫範例，不讓人誤以為模型正在現場跑
+  const source = client.mode === 'mock' ? runSource(run.runId) : undefined;
+  const readTitle = run.edited
+    ? 'Spec you confirmed'
+    : source?.scripted
+      ? 'Spec in this sample'
+      : source?.fromCorrectSpec
+        ? 'Spec given to the code model'
+        : 'What the model read';
+  const noteLabel = source?.scripted ? 'Sample note' : source?.fromCorrectSpec ? 'Spec note' : 'Model note';
   const codeStarted = run.visited.includes('rtl') || sorted.length > 0;
 
   return (
@@ -143,6 +160,7 @@ export function RunScreen({ client, run, onNew }: Props) {
           <h1>
             <span className={run.spec || run.visionSpec ? 'mono-title' : undefined}>{title}</span>
             {confirming && <span className="pill pill-neutral">Waiting for you</span>}
+            {source && <span className={`pill source-pill${source.scripted ? ' scripted' : ''}`}>{source.label}</span>}
             {run.phase === 'done' && <span className={`pill ${run.passed ? 'pill-pos' : 'pill-neg'}`}>{run.passed ? 'Passed' : 'Failed'}</span>}
           </h1>
           <p className="page-sub" aria-live="polite">
@@ -162,7 +180,7 @@ export function RunScreen({ client, run, onNew }: Props) {
           </span>
           <button className="btn" onClick={download} disabled={!last}>
             <IconDownload size={14} />
-            Download design.v
+            Download {fileName}
           </button>
           <button className="btn primary" onClick={onNew}>
             <IconPlus size={14} />
@@ -222,7 +240,7 @@ export function RunScreen({ client, run, onNew }: Props) {
             <dd className="num">{checks ? <>{checks.passed}<small> of {checks.total}</small></> : last?.passed ? 'All' : 'None'}</dd>
           </div>
           <div>
-            <dt>Model time</dt>
+            <dt>{source?.scripted ? 'Scripted model time' : source ? 'Recorded model time' : 'Model time'}</dt>
             <dd className="num">
               {modelTime.toFixed(1)}
               <small> s</small>
@@ -238,7 +256,7 @@ export function RunScreen({ client, run, onNew }: Props) {
         <>
         <section className="panel span-5" aria-labelledby="read-h">
           <h2 id="read-h" className="panel-title">
-            {run.edited ? 'Spec you confirmed' : 'What the model read'}
+            {readTitle}
           </h2>
           <figure className="photo">
             <img src={run.imageUrl} alt={`Uploaded sketch: ${run.sourceLabel ?? ''}`} />
@@ -247,7 +265,7 @@ export function RunScreen({ client, run, onNew }: Props) {
           {run.spec ? (
             <div className="spec-view">
               <StateDiagram spec={run.spec} />
-              <SpecFacts spec={run.spec} warnings={run.warnings} edited={run.edited} />
+              <SpecFacts spec={run.spec} warnings={run.warnings} edited={run.edited} noteLabel={noteLabel} />
             </div>
           ) : run.phase === 'error' ? (
             <p className="block-msg">No spec was read from this photo.</p>
@@ -266,7 +284,7 @@ export function RunScreen({ client, run, onNew }: Props) {
             </span>
           </div>
           {codeStarted ? (
-            <RepairTimeline attempts={run.attempts} running={run.phase === 'running'} maxAttempts={MAX_ATTEMPTS} />
+            <RepairTimeline attempts={run.attempts} running={run.phase === 'running'} maxAttempts={MAX_ATTEMPTS} scripted={source?.scripted} />
           ) : (
             <p className="block-msg">{run.phase === 'error' ? 'No code was written.' : 'The code model starts after you confirm the spec.'}</p>
           )}

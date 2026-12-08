@@ -27,7 +27,8 @@ describe('純示範部署', () => {
     vi.stubEnv('BASE_URL', '/paper-to-silicon/');
     const { EXAMPLES } = await import('../examples');
     for (const example of Object.values(EXAMPLES)) {
-      expect(example.image).toBe(`/paper-to-silicon/examples/${example.id}.png`);
+      expect(example.image).toBe(`/paper-to-silicon/examples/${example.id}.webp`);
+      expect(example.upload).toBe(`/paper-to-silicon/examples/${example.id}.png`);
       expect(example.events.at(-1)).toMatchObject({ type: 'done', passed: true });
       expect(example.wave.signal.length).toBeGreaterThan(0);
     }

@@ -2607,3 +2607,65 @@ button.attempt-head:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- 資料來源標籤（demo 每個執行畫面都要講清楚是真實錄製還是手寫範例） ---------- */
+.source-pill {
+  background: transparent;
+  color: var(--pill-pos-fg);
+  box-shadow: inset 0 0 0 1px currentColor;
+  white-space: nowrap;
+}
+.source-pill.scripted {
+  color: var(--pill-neutral-fg);
+}
+
+/* 超寬螢幕（2560px）：內容不要無限拉寬，置中 */
+.sheet > .screen {
+  max-width: 1680px;
+  margin-inline: auto;
+}
+
+/* 觸控裝置沒有鍵盤：「press 1 to 4」只給有滑鼠的人看 */
+.touch-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch-only {
+    display: inline;
+  }
+  .kbd-only {
+    display: none;
+  }
+}
+
+/* 網址參數不合法的小提示 */
+.param-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1680px;
+  margin: 0 auto 16px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--pill-neutral-bg);
+  font-size: 13px;
+}
+.param-notice ul {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.wave-tools {
+  min-height: 26px;
+}
+@media (max-width: 480px) {
+  .source-pill {
+    height: auto;
+    min-height: 20px;
+    padding-block: 2px;
+    white-space: normal;
+    line-height: 1.3;
+  }
+}

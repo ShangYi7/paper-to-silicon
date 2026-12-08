@@ -164,9 +164,11 @@ interface Props {
   attempts: AttemptEvent[];
   running: boolean;
   maxAttempts?: number;
+  /** 手寫範例：交接那一行不能寫成模型真的收到了錯誤 */
+  scripted?: boolean;
 }
 
-export function RepairTimeline({ attempts, running, maxAttempts = 4 }: Props) {
+export function RepairTimeline({ attempts, running, maxAttempts = 4, scripted = false }: Props) {
   const sorted = useMemo(() => [...attempts].sort((x, y) => x.attempt - y.attempt), [attempts]);
   const [openSet, setOpenSet] = useState<Set<number>>(new Set());
   const last = sorted[sorted.length - 1];
@@ -197,7 +199,7 @@ export function RepairTimeline({ attempts, running, maxAttempts = 4 }: Props) {
   return (
     <ol className="timeline">
       {sorted.map((a, i) => (
-        <AttemptFragment key={a.attempt} a={a} prev={sorted[i - 1]} open={openSet.has(a.attempt)} fresh={freshNo === a.attempt} onToggle={() => toggle(a.attempt)} handoff={!a.passed && (i < sorted.length - 1 || showPending)} />
+        <AttemptFragment key={a.attempt} a={a} prev={sorted[i - 1]} open={openSet.has(a.attempt)} fresh={freshNo === a.attempt} onToggle={() => toggle(a.attempt)} handoff={!a.passed && (i < sorted.length - 1 || showPending)} scripted={scripted} />
       ))}
       {showPending && (
         <li className="attempt pending" aria-live="polite">
@@ -216,14 +218,18 @@ export function RepairTimeline({ attempts, running, maxAttempts = 4 }: Props) {
   );
 }
 
-function AttemptFragment({ handoff, ...p }: CardProps & { handoff: boolean }) {
+function AttemptFragment({ handoff, scripted, ...p }: CardProps & { handoff: boolean; scripted: boolean }) {
   return (
     <>
       <AttemptRow {...p} />
       {handoff && (
         <li className={`handoff${p.fresh ? ' fresh' : ''}`} aria-label={`Error from attempt ${p.a.attempt} sent back to the code model`}>
           <IconReturn size={14} />
-          <span>Error sent back to the code model for attempt {p.a.attempt + 1}</span>
+          <span>
+            {scripted
+              ? `In this sample, the error goes back to the code model for attempt ${p.a.attempt + 1}`
+              : `Error sent back to the code model for attempt ${p.a.attempt + 1}`}
+          </span>
         </li>
       )}
     </>

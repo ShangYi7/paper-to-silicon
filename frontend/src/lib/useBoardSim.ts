@@ -169,6 +169,9 @@ export function useBoardSim({ client, runId, spec, enabled }: { client: RunClien
   const hex0 = (useLive ? live.hex0[c] : predicted.hex0[c]) ?? 0;
   const hex1 = (useLive ? live.hex1[c] : predicted.hex1[c]) ?? 0;
 
+  // 這次回應實際比對過的 cycle 數（快取可能回傳比 horizon 更長的結果，只算畫面上看得到的部分）
+  const checkedCycles = live ? Math.min(live.led.length, horizon) : 0;
+
   let status: ConfirmStatus = 'idle';
   if (error) status = 'error';
   else if (!live) status = 'pending';
@@ -196,6 +199,7 @@ export function useBoardSim({ client, runId, spec, enabled }: { client: RunClien
       setCursor(Math.max(0, Math.min(v, horizon - 1)));
     },
     horizon,
+    checkedCycles,
     playing,
     setPlaying,
     speed,

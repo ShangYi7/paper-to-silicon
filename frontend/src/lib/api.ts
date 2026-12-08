@@ -1,6 +1,7 @@
 // API client：live（打 FastAPI 後端）與 mock（重播 fixtures）共用同一個介面
 import type { BoardRequest, BoardResponse, DesignSpec, RunEvent, WaveJson } from '../types';
-import { EXAMPLES, type Example, type ExampleId } from '../examples';
+import { EXAMPLES, exampleForRun, type Example, type ExampleId } from '../examples';
+import { replaySpeed } from './urlParams';
 import { simulateSpec } from './specSim';
 import { sameBehaviour } from './specEdit';
 
@@ -64,7 +65,7 @@ export const liveClient: RunClient = {
   mode: 'live',
   async startRun({ file, exampleId, repair = true }) {
     let blob = file;
-    if (!blob && exampleId) blob = await (await fetch(EXAMPLES[exampleId].image)).blob();
+    if (!blob && exampleId) blob = await (await fetch(EXAMPLES[exampleId].upload)).blob();
     if (!blob) throw new Error('No image to send.');
     const form = new FormData();
     form.append('image', blob, (file as File | undefined)?.name ?? `${exampleId ?? 'sketch'}.png`);
@@ -203,8 +204,7 @@ const STAGE_DELAY: Record<string, number> = { vision: 1700, confirm: 0, rtl: 150
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function mockExample(runId: string): Example {
-  const id = runId.split(':')[1] as ExampleId;
-  return EXAMPLES[id] ?? EXAMPLES.traffic_light;
+  return exampleForRun(runId) ?? EXAMPLES.traffic_light;
 }
 
 interface MockRun {
@@ -237,7 +237,7 @@ export const mockClient: RunClient = {
   },
   subscribe(runId, onEvent) {
     let cancelled = false;
-    const speed = Number(new URLSearchParams(window.location.search).get('speed') ?? '1') || 1;
+    const speed = replaySpeed();
     const ex = mockExample(runId);
     const state = mockRuns.get(runId) ?? {};
     mockRuns.set(runId, state);

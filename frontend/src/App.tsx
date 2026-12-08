@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchHealth, getClient, type Health } from './lib/api';
 import { useRun, type RunState } from './lib/useRun';
-import { EXAMPLES, type ExampleId } from './examples';
+import { EXAMPLES, isExampleId, type ExampleId } from './examples';
+import { paramNotices } from './lib/urlParams';
 import { HomeScreen } from './screens/HomeScreen';
 import { RunScreen } from './screens/RunScreen';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -23,6 +24,21 @@ function modeHref(mock: boolean) {
   u.searchParams.delete('run');
   u.searchParams.delete('example');
   return u.pathname + u.search;
+}
+
+/**
+ * 推一筆瀏覽紀錄（history entry）：每個 run 一筆，重新整理或按上一頁都回到對的畫面。
+ * force：網址沒變也要推（上傳檔案的 run 網址跟首頁一樣，不推的話上一頁會直接離開網站）
+ */
+function pushUrl(mut: (q: URLSearchParams) => void, force = false) {
+  try {
+    const u = new URL(window.location.href);
+    mut(u.searchParams);
+    const next = u.pathname + u.search;
+    if (force || next !== window.location.pathname + window.location.search) window.history.pushState(null, '', next);
+  } catch {
+    /* 沙箱環境可能不允許改網址，不影響功能 */
+  }
 }
 
 function HealthLine({ mode, health }: { mode: 'live' | 'mock'; health: Health | null | undefined }) {
@@ -54,6 +70,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [health, setHealth] = useState<Health | null>();
   const menuBtn = useRef<HTMLButtonElement>(null);
+  // 網址參數不合法（?example=nope、?theme=purple、?speed=-5）時顯示一次，不靜默忽略
+  const [notices, setNotices] = useState<string[]>(() => paramNotices());
 
   // 在 app 裡離開一個還在等確認的 run（開新 run、回首頁）就取消它，不讓它佔著等到逾時。
   // 直接關掉分頁則不取消：網址上有 ?run=<id>，回來還能接著確認，否則後端逾時後自己關掉。
@@ -64,17 +82,27 @@ export default function App() {
     if (pendingRun.current) void client.cancel(pendingRun.current);
   }, [client]);
 
+  const startExample = useCallback((id: ExampleId) => start({ exampleId: id, imageUrl: EXAMPLES[id].image, label: EXAMPLES[id].title }), [start]);
+
   const runExample = useCallback(
     (id: ExampleId) => {
       setMenuOpen(false);
       leave();
-      start({ exampleId: id, imageUrl: EXAMPLES[id].image, label: EXAMPLES[id].title });
+      pushUrl((q) => {
+        q.set('example', id);
+        q.delete('run');
+      });
+      startExample(id);
     },
-    [start, leave],
+    [startExample, leave],
   );
   const runFile = useCallback(
     (file: File) => {
       leave();
+      pushUrl((q) => {
+        q.delete('example');
+        q.delete('run');
+      }, true);
       start({ file, imageUrl: URL.createObjectURL(file), label: file.name });
     },
     [start, leave],
@@ -82,24 +110,46 @@ export default function App() {
   const goHome = useCallback(() => {
     setMenuOpen(false);
     leave();
+    // New run 要清掉 ?example=，否則重新整理會重播舊的範例
+    pushUrl((q) => {
+      q.delete('example');
+      q.delete('run');
+    });
     reset();
   }, [reset, leave]);
 
-  // ?example=traffic_light 直接開跑；?run=<id> 接上後端已存在的 run（拍影片時方便）
+  // 依目前網址打開畫面：?example=traffic_light 重播範例；?run=<id> 接上後端已存在的 run（只在 live）；
+  // 都沒有就回首頁。初次載入與上一頁／下一頁（popstate）共用。示範建置強制 mock，所以 ?run= 不會生效。
+  const openFromUrl = useCallback(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('example');
+    const existing = q.get('run');
+    if (existing && client.mode === 'live') {
+      const ex = isExampleId(id) ? EXAMPLES[id] : undefined;
+      attach(existing, ex?.image ?? EXAMPLES.traffic_light.image, ex?.title ?? `Run ${existing}`);
+    } else if (isExampleId(id)) startExample(id);
+    else reset();
+  }, [attach, startExample, reset, client.mode]);
+
   // 延到下一個 tick 再做：React StrictMode（dev）會掛載兩次，第一次的 timer 會被 cleanup 取消，
   // 否則會對後端開兩個 run。
   useEffect(() => {
     const t = window.setTimeout(() => {
       const q = new URLSearchParams(window.location.search);
-      const id = q.get('example') as ExampleId | null;
-      const existing = q.get('run');
-      if (existing && client.mode === 'live') {
-        const ex = id && id in EXAMPLES ? EXAMPLES[id] : undefined;
-        attach(existing, ex?.image ?? EXAMPLES.traffic_light.image, ex?.title ?? `Run ${existing}`);
-      } else if (id && id in EXAMPLES) runExample(id);
+      if (q.has('run') || isExampleId(q.get('example'))) openFromUrl();
     }, 0);
     return () => window.clearTimeout(t);
-  }, [runExample, attach, client.mode]);
+  }, [openFromUrl]);
+
+  useEffect(() => {
+    const onPop = () => {
+      setMenuOpen(false);
+      leave();
+      openFromUrl();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [openFromUrl, leave]);
 
   useEffect(() => {
     if (client.mode !== 'live') return;
@@ -221,6 +271,18 @@ export default function App() {
       </header>
 
       <main className="sheet" id="main">
+        {notices.length > 0 && (
+          <div className="param-notice" role="status">
+            <ul>
+              {notices.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <button className="btn icon small" onClick={() => setNotices([])} aria-label="Dismiss">
+              <IconClose size={14} />
+            </button>
+          </div>
+        )}
         {run.phase === 'idle' ? <HomeScreen mode={client.mode} onFile={runFile} onExample={runExample} /> : <RunScreen client={client} run={run} onNew={goHome} />}
       </main>
 
