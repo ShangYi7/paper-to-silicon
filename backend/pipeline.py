@@ -1,6 +1,10 @@
-"""整條 pipeline：vision -> spec -> rtl -> top.v -> sim -> repair loop。
+"""整條 pipeline：vision -> (人工確認 spec) -> rtl -> top.v -> sim -> repair loop。
 
-API 與 eval 共用同一個 `run_pipeline()`；事件透過 `emit(dict)` callback 往外送。
+拆成兩段，讓 API 可以在中間暫停等使用者確認 spec（暫停時不佔 GPU 鎖）：
+- `vision_phase()`：圖片 -> DesignSpec
+- `build_phase()`：DesignSpec -> Verilog + 模擬 + repair loop
+`run_pipeline()` = 兩段直接接起來（auto-confirm），eval 與 baseline 都走這條，數字可重現。
+事件透過 `emit(dict)` callback 往外送。
 """
 from __future__ import annotations
 
@@ -16,25 +20,14 @@ from .llm import LLMError
 from .schema import DesignSpec
 from .sim import check_top_compiles, run_testbench, trim_sim_log
 from .stages import VisionError, generate_rtl, repair_rtl, vision_to_spec
-from .tbgen import generate_testbench
+from .tbgen import build_steps, generate_testbench
 from .wrapper import generate_top
 
 Emit = Callable[[dict], None]
 
 
-def run_pipeline(
-    workdir: Path,
-    image_bytes: bytes | None,
-    mode: str = "repair",
-    emit: Emit = lambda e: None,
-    spec_override: DesignSpec | None = None,
-    max_attempts: int | None = None,
-) -> dict:
-    """回傳 summary dict（也會寫到 workdir/summary.json）。"""
-    workdir.mkdir(parents=True, exist_ok=True)
-    max_attempts = 1 if mode == "baseline" else (max_attempts or config.MAX_ATTEMPTS)
-    t0 = time.perf_counter()
-    summary: dict = {
+def new_summary(mode: str) -> dict:
+    return {
         "mode": mode,
         "passed": False,
         "attempts": 0,
@@ -43,15 +36,33 @@ def run_pipeline(
         "attempt_log": [],
         "vision_seconds": 0.0,
         "llm_seconds": 0.0,
+        "build_seconds": 0.0,
     }
 
-    def finish() -> dict:
-        summary["total_seconds"] = round(time.perf_counter() - t0, 2)
-        (workdir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-        return summary
 
-    # ---------- 1. vision ----------
+def write_summary(workdir: Path, summary: dict) -> dict:
+    """total_seconds = 機器實際花的時間（vision + build），不含等使用者確認的時間。"""
+    summary["total_seconds"] = round(summary.get("vision_seconds", 0.0) + summary.get("build_seconds", 0.0), 2)
+    (workdir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return summary
+
+
+def spec_warnings(spec: DesignSpec) -> list[str]:
+    """跟 testbench 產生器同一套檢查（unreachable state、被遮蔽的 transition），但不產生 tb.v。"""
+    return build_steps(spec)[1]
+
+
+def vision_phase(
+    workdir: Path,
+    image_bytes: bytes | None,
+    summary: dict,
+    emit: Emit = lambda e: None,
+    spec_override: DesignSpec | None = None,
+) -> DesignSpec | None:
+    """回傳讀到的 spec；讀不出來時送出 error + done 事件、寫好 summary，回傳 None。"""
+    workdir.mkdir(parents=True, exist_ok=True)
     emit({"type": "stage", "stage": "vision", "attempt": 0})
+    t0 = time.perf_counter()
     try:
         if spec_override is not None:
             spec, info = spec_override, {"vision_seconds": 0.0, "retried": False}
@@ -60,15 +71,34 @@ def run_pipeline(
     except (VisionError, LLMError, Exception) as e:  # noqa: BLE001
         summary["failure_stage"] = "vision"
         summary["failure_reason"] = str(e)[:500]
+        summary["vision_seconds"] = round(time.perf_counter() - t0, 2)
         if isinstance(e, VisionError):
             (workdir / "vision_raw.txt").write_text(e.raw, encoding="utf-8")
         elif not isinstance(e, LLMError):
             summary["traceback"] = traceback.format_exc()
         emit({"type": "error", "stage": "vision", "message": str(e)[:1000]})
         emit({"type": "done", "passed": False, "attempts": 0})
-        return finish()
+        write_summary(workdir, summary)
+        return None
     summary["vision_seconds"] = round(info.get("vision_seconds", 0.0), 2)
     summary["vision_retried"] = info.get("retried", False)
+    summary["vision_spec"] = spec.to_public()
+    (workdir / "vision_spec.json").write_text(json.dumps(spec.to_public(), indent=2), encoding="utf-8")
+    return spec
+
+
+def build_phase(
+    workdir: Path,
+    spec: DesignSpec,
+    summary: dict,
+    emit: Emit = lambda e: None,
+    max_attempts: int | None = None,
+    should_stop: Callable[[], bool] = lambda: False,
+) -> dict:
+    """spec -> tb.v / top.v -> RTL + sim + repair loop。回傳 summary（也寫到 workdir/summary.json）。"""
+    t0 = time.perf_counter()
+    mode = summary.get("mode", "repair")
+    max_attempts = 1 if mode == "baseline" else (max_attempts or config.MAX_ATTEMPTS)
 
     tb, warnings = generate_testbench(spec)
     top, mapping = generate_top(spec)
@@ -85,6 +115,11 @@ def run_pipeline(
     seen_codes: set[str] = set()
     failure_kind, error_log = "", ""
     for attempt in range(1, max_attempts + 1):
+        if should_stop():
+            summary["failure_stage"] = "cancelled"
+            summary["failure_reason"] = "run cancelled"
+            emit({"type": "error", "stage": "repair" if attempt > 1 else "rtl", "message": "Run cancelled."})
+            break
         emit({"type": "stage", "stage": "rtl" if attempt == 1 else "repair", "attempt": attempt})
         t_att = time.perf_counter()
         try:
@@ -164,7 +199,24 @@ def run_pipeline(
     summary["llm_seconds"] = round(summary["llm_seconds"], 2)
     emit({"type": "stage", "stage": "done", "attempt": summary["attempts"]})
     emit({"type": "done", "passed": summary["passed"], "attempts": summary["attempts"]})
-    return finish()
+    summary["build_seconds"] = round(time.perf_counter() - t0, 2)
+    return write_summary(workdir, summary)
+
+
+def run_pipeline(
+    workdir: Path,
+    image_bytes: bytes | None,
+    mode: str = "repair",
+    emit: Emit = lambda e: None,
+    spec_override: DesignSpec | None = None,
+    max_attempts: int | None = None,
+) -> dict:
+    """auto-confirm：vision 讀到的 spec 直接拿去寫 code（eval、baseline、腳本都用這個）。"""
+    summary = new_summary(mode)
+    spec = vision_phase(workdir, image_bytes, summary, emit, spec_override)
+    if spec is None:
+        return summary
+    return build_phase(workdir, spec, summary, emit, max_attempts)
 
 
 def _norm(code: str) -> str:

@@ -1,0 +1,13 @@
+image,difficulty,vision_ok,min_edits,edit_kinds,corrected_equiv,e2e_before,sim_pass_after,e2e_after,attempts_after,failure_after
+synthetic_01_traffic_light,easy,True,3,flip:3,True,False,True,True,1,
+synthetic_02_toggle,easy,True,0,,True,True,True,True,1,
+synthetic_03_seq_101,medium,True,6,add_edge:3 del_edge:3,True,False,True,True,1,
+synthetic_04_mod4_counter,easy,True,0,,True,True,True,True,1,
+synthetic_05_vending,medium,True,0,,True,True,True,True,1,
+synthetic_06_door,medium,True,4,add_edge:1 del_edge:2 flip:1,True,False,True,True,1,
+synthetic_07_edge_detect,easy,True,0,,True,True,True,True,1,
+synthetic_08_washer,medium,True,0,,True,True,True,True,1,
+synthetic_09_ones_detector,medium,True,2,add_edge:1 del_edge:1,True,False,True,True,1,
+synthetic_10_game_ctrl,hard,True,5,add_edge:2 cond:2 del_edge:1,True,False,True,True,1,
+synthetic_11_combo_lock,hard,True,5,add_edge:1 cond:1 del_edge:3,True,False,True,True,2,
+synthetic_12_updown_gray,hard,True,7,add_edge:5 cond:1 del_edge:1,True,False,True,True,1,

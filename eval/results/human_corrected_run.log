@@ -1,0 +1,38 @@
+[edits] synthetic_01_traffic_light: 3 flip:3 equiv=True
+[build] synthetic_01_traffic_light: sim=True e2e=True attempts=1
+[edits] synthetic_02_toggle: 0  equiv=True
+[build] synthetic_02_toggle: sim=True e2e=True attempts=1
+[edits] synthetic_03_seq_101: 6 add_edge:3 del_edge:3 equiv=True
+[build] synthetic_03_seq_101: sim=True e2e=True attempts=1
+[edits] synthetic_04_mod4_counter: 0  equiv=True
+[build] synthetic_04_mod4_counter: sim=True e2e=True attempts=1
+[edits] synthetic_05_vending: 0  equiv=True
+[build] synthetic_05_vending: sim=True e2e=True attempts=1
+[edits] synthetic_06_door: 4 add_edge:1 del_edge:2 flip:1 equiv=True
+[build] synthetic_06_door: sim=True e2e=True attempts=1
+[edits] synthetic_07_edge_detect: 0  equiv=True
+[build] synthetic_07_edge_detect: sim=True e2e=True attempts=1
+[edits] synthetic_08_washer: 0  equiv=True
+[build] synthetic_08_washer: sim=True e2e=True attempts=1
+[edits] synthetic_09_ones_detector: 2 add_edge:1 del_edge:1 equiv=True
+[build] synthetic_09_ones_detector: sim=True e2e=True attempts=1
+[edits] synthetic_10_game_ctrl: 5 add_edge:2 cond:2 del_edge:1 equiv=True
+[build] synthetic_10_game_ctrl: sim=True e2e=True attempts=1
+[edits] synthetic_11_combo_lock: 5 add_edge:1 cond:1 del_edge:3 equiv=True
+[build] synthetic_11_combo_lock: sim=True e2e=True attempts=2
+[edits] synthetic_12_updown_gray: 7 add_edge:5 cond:1 del_edge:1 equiv=True
+[build] synthetic_12_updown_gray: sim=True e2e=True attempts=1
+# Human-corrected eval
+
+- Run at: 2026-12-08 12:56
+- Vision model: `qwen3-vl:8b-instruct` ¡P Coder model: `qwen2.5-coder:7b` ¡P max attempts: 4
+- `min edits` = fewest clicks on the confirm screen that turn the vision spec into the ground truth (flip an arrow, edit a condition, add/delete an arrow, rename/add/delete a state, set reset, change a port or an output value). Compared by behaviour, not by text (`x == 1'b0` and `!x` are the same condition).
+- `after` = the corrected spec goes through the same build as the UI (coder + repair loop), then the final Verilog is checked against the ground-truth testbench.
+
+| | no confirm step (repair) | after human correction |
+|---|---|---|
+| end-to-end correct | 5/12 (42%) | 12/12 (100%) |
+| specs needing no edit | | 5/12 |
+| total edits / mean per sketch | | 32 / 2.7 |
+| corrected spec equivalent to ground truth | | 12/12 (100%) |
+

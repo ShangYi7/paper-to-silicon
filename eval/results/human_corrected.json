@@ -1,0 +1,1707 @@
+[
+  {
+    "image": "synthetic_01_traffic_light",
+    "edits": [
+      "flip arrow GREEN -> RED",
+      "flip arrow RED -> YELLOW",
+      "flip arrow YELLOW -> GREEN"
+    ],
+    "vision_spec": {
+      "name": "traffic_light_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "ped",
+          "width": 1
+        },
+        {
+          "name": "go",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "light",
+          "width": 3
+        }
+      ],
+      "states": [
+        "YELLOW",
+        "GREEN",
+        "RED"
+      ],
+      "reset_state": "RED",
+      "transitions": [
+        {
+          "from": "YELLOW",
+          "to": "GREEN",
+          "cond": "ped"
+        },
+        {
+          "from": "GREEN",
+          "to": "RED",
+          "cond": "go"
+        },
+        {
+          "from": "RED",
+          "to": "YELLOW",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "YELLOW": {
+          "light": "3'b010"
+        },
+        "GREEN": {
+          "light": "3'b001"
+        },
+        "RED": {
+          "light": "3'b100"
+        }
+      },
+      "board_map": {},
+      "notes": "auto-fix: dropped arrow RED->RED labelled 'reset' (reset/clock is not an input)"
+    },
+    "corrected_spec": {
+      "name": "traffic_light_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "go",
+          "width": 1
+        },
+        {
+          "name": "ped",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "light",
+          "width": 3
+        }
+      ],
+      "states": [
+        "RED",
+        "GREEN",
+        "YELLOW"
+      ],
+      "reset_state": "RED",
+      "transitions": [
+        {
+          "from": "RED",
+          "to": "GREEN",
+          "cond": "go"
+        },
+        {
+          "from": "GREEN",
+          "to": "YELLOW",
+          "cond": "ped"
+        },
+        {
+          "from": "YELLOW",
+          "to": "RED",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "RED": {
+          "light": "3'b100"
+        },
+        "GREEN": {
+          "light": "3'b001"
+        },
+        "YELLOW": {
+          "light": "3'b010"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_02_toggle",
+    "edits": [],
+    "vision_spec": {
+      "name": "led_toggle",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "btn",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "led",
+          "width": 1
+        }
+      ],
+      "states": [
+        "ON",
+        "OFF"
+      ],
+      "reset_state": "OFF",
+      "transitions": [
+        {
+          "from": "OFF",
+          "to": "ON",
+          "cond": "btn"
+        },
+        {
+          "from": "ON",
+          "to": "OFF",
+          "cond": "btn"
+        }
+      ],
+      "state_outputs": {
+        "ON": {
+          "led": "1'b1"
+        },
+        "OFF": {
+          "led": "1'b0"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "led_toggle",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "btn",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "led",
+          "width": 1
+        }
+      ],
+      "states": [
+        "OFF",
+        "ON"
+      ],
+      "reset_state": "OFF",
+      "transitions": [
+        {
+          "from": "OFF",
+          "to": "ON",
+          "cond": "btn"
+        },
+        {
+          "from": "ON",
+          "to": "OFF",
+          "cond": "btn"
+        }
+      ],
+      "state_outputs": {
+        "OFF": {
+          "led": "1'b0"
+        },
+        "ON": {
+          "led": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_03_seq_101",
+    "edits": [
+      "add arrow S101 -> S10",
+      "add arrow S101 -> S1",
+      "add arrow S1 -> S10",
+      "delete arrow S0 -> S10",
+      "delete arrow S1 -> S0",
+      "delete arrow S101 -> S0"
+    ],
+    "vision_spec": {
+      "name": "state_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "x",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "width": 1
+        }
+      ],
+      "states": [
+        "S0",
+        "S1",
+        "S10",
+        "S101"
+      ],
+      "reset_state": "S0",
+      "transitions": [
+        {
+          "from": "S0",
+          "to": "S1",
+          "cond": "x"
+        },
+        {
+          "from": "S0",
+          "to": "S10",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S1",
+          "to": "S0",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S1",
+          "to": "S10",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S10",
+          "to": "S0",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S10",
+          "to": "S101",
+          "cond": "x"
+        },
+        {
+          "from": "S101",
+          "to": "S0",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S101",
+          "to": "S1",
+          "cond": "x == 1'b0"
+        }
+      ],
+      "state_outputs": {
+        "S0": {
+          "z": "1'b0"
+        },
+        "S1": {
+          "z": "1'b0"
+        },
+        "S10": {
+          "z": "1'b0"
+        },
+        "S101": {
+          "z": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "state_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "x",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "z",
+          "width": 1
+        }
+      ],
+      "states": [
+        "S0",
+        "S1",
+        "S10",
+        "S101"
+      ],
+      "reset_state": "S0",
+      "transitions": [
+        {
+          "from": "S10",
+          "to": "S0",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "S10",
+          "to": "S101",
+          "cond": "x"
+        },
+        {
+          "from": "S101",
+          "to": "S10",
+          "cond": "!x"
+        },
+        {
+          "from": "S101",
+          "to": "S1",
+          "cond": "x"
+        },
+        {
+          "from": "S1",
+          "to": "S10",
+          "cond": "!x"
+        },
+        {
+          "from": "S0",
+          "to": "S1",
+          "cond": "x"
+        }
+      ],
+      "state_outputs": {
+        "S0": {
+          "z": "1'b0"
+        },
+        "S1": {
+          "z": "1'b0"
+        },
+        "S10": {
+          "z": "1'b0"
+        },
+        "S101": {
+          "z": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_04_mod4_counter",
+    "edits": [],
+    "vision_spec": {
+      "name": "counting_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "en",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "count",
+          "width": 2
+        }
+      ],
+      "states": [
+        "C0",
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "reset_state": "C0",
+      "transitions": [
+        {
+          "from": "C0",
+          "to": "C1",
+          "cond": "en"
+        },
+        {
+          "from": "C1",
+          "to": "C2",
+          "cond": "en"
+        },
+        {
+          "from": "C2",
+          "to": "C3",
+          "cond": "en"
+        },
+        {
+          "from": "C3",
+          "to": "C0",
+          "cond": "en"
+        }
+      ],
+      "state_outputs": {
+        "C0": {
+          "count": "2'b00"
+        },
+        "C1": {
+          "count": "2'b01"
+        },
+        "C2": {
+          "count": "2'b10"
+        },
+        "C3": {
+          "count": "2'b11"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "counting_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "en",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "count",
+          "width": 2
+        }
+      ],
+      "states": [
+        "C0",
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "reset_state": "C0",
+      "transitions": [
+        {
+          "from": "C0",
+          "to": "C1",
+          "cond": "en"
+        },
+        {
+          "from": "C1",
+          "to": "C2",
+          "cond": "en"
+        },
+        {
+          "from": "C2",
+          "to": "C3",
+          "cond": "en"
+        },
+        {
+          "from": "C3",
+          "to": "C0",
+          "cond": "en"
+        }
+      ],
+      "state_outputs": {
+        "C0": {
+          "count": "2'b00"
+        },
+        "C1": {
+          "count": "2'b01"
+        },
+        "C2": {
+          "count": "2'b10"
+        },
+        "C3": {
+          "count": "2'b11"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_05_vending",
+    "edits": [],
+    "vision_spec": {
+      "name": "vending_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "coin",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "vend",
+          "width": 1
+        }
+      ],
+      "states": [
+        "FIVE",
+        "IDLE",
+        "TEN",
+        "VEND"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "FIVE",
+          "cond": "coin"
+        },
+        {
+          "from": "FIVE",
+          "to": "TEN",
+          "cond": "coin"
+        },
+        {
+          "from": "TEN",
+          "to": "VEND",
+          "cond": "coin"
+        },
+        {
+          "from": "VEND",
+          "to": "IDLE",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "FIVE": {
+          "vend": "1'b0"
+        },
+        "IDLE": {
+          "vend": "1'b0"
+        },
+        "TEN": {
+          "vend": "1'b0"
+        },
+        "VEND": {
+          "vend": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "vending_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "coin",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "vend",
+          "width": 1
+        }
+      ],
+      "states": [
+        "IDLE",
+        "FIVE",
+        "TEN",
+        "VEND"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "FIVE",
+          "cond": "coin"
+        },
+        {
+          "from": "FIVE",
+          "to": "TEN",
+          "cond": "coin"
+        },
+        {
+          "from": "TEN",
+          "to": "VEND",
+          "cond": "coin"
+        },
+        {
+          "from": "VEND",
+          "to": "IDLE",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "vend": "1'b0"
+        },
+        "FIVE": {
+          "vend": "1'b0"
+        },
+        "TEN": {
+          "vend": "1'b0"
+        },
+        "VEND": {
+          "vend": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_06_door",
+    "edits": [
+      "add arrow OPENING -> OPENED",
+      "delete arrow CLOSED -> OPENING",
+      "delete arrow OPENED -> OPENING",
+      "flip arrow OPENING -> CLOSED"
+    ],
+    "vision_spec": {
+      "name": "door_motor_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "close",
+          "width": 1
+        },
+        {
+          "name": "open",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "motor",
+          "width": 2
+        }
+      ],
+      "states": [
+        "OPENED",
+        "OPENING",
+        "CLOSING",
+        "CLOSED"
+      ],
+      "reset_state": "CLOSED",
+      "transitions": [
+        {
+          "from": "OPENED",
+          "to": "CLOSING",
+          "cond": "close"
+        },
+        {
+          "from": "OPENING",
+          "to": "CLOSED",
+          "cond": "open"
+        },
+        {
+          "from": "CLOSING",
+          "to": "CLOSED",
+          "cond": "1"
+        },
+        {
+          "from": "CLOSED",
+          "to": "OPENING",
+          "cond": "1"
+        },
+        {
+          "from": "OPENED",
+          "to": "OPENING",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "OPENED": {
+          "motor": "2'b00"
+        },
+        "OPENING": {
+          "motor": "2'b01"
+        },
+        "CLOSING": {
+          "motor": "2'b10"
+        },
+        "CLOSED": {
+          "motor": "2'b00"
+        }
+      },
+      "board_map": {},
+      "notes": "The 'none' labels on arrows are interpreted as unconditional transitions (cond: '1')."
+    },
+    "corrected_spec": {
+      "name": "door_motor_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "open",
+          "width": 1
+        },
+        {
+          "name": "close",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "motor",
+          "width": 2
+        }
+      ],
+      "states": [
+        "CLOSED",
+        "OPENING",
+        "OPENED",
+        "CLOSING"
+      ],
+      "reset_state": "CLOSED",
+      "transitions": [
+        {
+          "from": "OPENED",
+          "to": "CLOSING",
+          "cond": "close"
+        },
+        {
+          "from": "CLOSED",
+          "to": "OPENING",
+          "cond": "open"
+        },
+        {
+          "from": "CLOSING",
+          "to": "CLOSED",
+          "cond": "1"
+        },
+        {
+          "from": "OPENING",
+          "to": "OPENED",
+          "cond": "1"
+        }
+      ],
+      "state_outputs": {
+        "CLOSED": {
+          "motor": "2'b00"
+        },
+        "OPENING": {
+          "motor": "2'b01"
+        },
+        "OPENED": {
+          "motor": "2'b00"
+        },
+        "CLOSING": {
+          "motor": "2'b10"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_07_edge_detect",
+    "edits": [],
+    "vision_spec": {
+      "name": "button_pulse_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "btn",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pulse",
+          "width": 1
+        }
+      ],
+      "states": [
+        "EDGE",
+        "IDLE",
+        "HOLD"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "EDGE",
+          "cond": "btn"
+        },
+        {
+          "from": "EDGE",
+          "to": "HOLD",
+          "cond": "btn"
+        },
+        {
+          "from": "HOLD",
+          "to": "IDLE",
+          "cond": "btn == 1'b0"
+        },
+        {
+          "from": "EDGE",
+          "to": "IDLE",
+          "cond": "btn == 1'b0"
+        }
+      ],
+      "state_outputs": {
+        "EDGE": {
+          "pulse": "1'b1"
+        },
+        "IDLE": {
+          "pulse": "1'b0"
+        },
+        "HOLD": {
+          "pulse": "1'b0"
+        }
+      },
+      "board_map": {},
+      "notes": "auto-fix: dropped arrow IDLE->IDLE labelled 'reset' (reset/clock is not an input)"
+    },
+    "corrected_spec": {
+      "name": "button_pulse_controller",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "btn",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pulse",
+          "width": 1
+        }
+      ],
+      "states": [
+        "IDLE",
+        "EDGE",
+        "HOLD"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "EDGE",
+          "cond": "btn"
+        },
+        {
+          "from": "EDGE",
+          "to": "HOLD",
+          "cond": "btn"
+        },
+        {
+          "from": "HOLD",
+          "to": "IDLE",
+          "cond": "btn == 1'b0"
+        },
+        {
+          "from": "EDGE",
+          "to": "IDLE",
+          "cond": "btn == 1'b0"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "pulse": "1'b0"
+        },
+        "EDGE": {
+          "pulse": "1'b1"
+        },
+        "HOLD": {
+          "pulse": "1'b0"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_08_washer",
+    "edits": [],
+    "vision_spec": {
+      "name": "washing_machine_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "start",
+          "width": 1
+        },
+        {
+          "name": "done",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "phase",
+          "width": 2
+        }
+      ],
+      "states": [
+        "IDLE",
+        "FILL",
+        "WASH",
+        "SPIN"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "FILL",
+          "cond": "start"
+        },
+        {
+          "from": "FILL",
+          "to": "WASH",
+          "cond": "done"
+        },
+        {
+          "from": "WASH",
+          "to": "SPIN",
+          "cond": "done"
+        },
+        {
+          "from": "SPIN",
+          "to": "IDLE",
+          "cond": "done"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "phase": "2'b00"
+        },
+        "FILL": {
+          "phase": "2'b01"
+        },
+        "WASH": {
+          "phase": "2'b10"
+        },
+        "SPIN": {
+          "phase": "2'b11"
+        }
+      },
+      "board_map": {},
+      "notes": "auto-fix: dropped self-loop on IDLE ('1'); the FSM holds by default"
+    },
+    "corrected_spec": {
+      "name": "washing_machine_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "start",
+          "width": 1
+        },
+        {
+          "name": "done",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "phase",
+          "width": 2
+        }
+      ],
+      "states": [
+        "IDLE",
+        "FILL",
+        "WASH",
+        "SPIN"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "FILL",
+          "cond": "start"
+        },
+        {
+          "from": "FILL",
+          "to": "WASH",
+          "cond": "done"
+        },
+        {
+          "from": "WASH",
+          "to": "SPIN",
+          "cond": "done"
+        },
+        {
+          "from": "SPIN",
+          "to": "IDLE",
+          "cond": "done"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "phase": "2'b00"
+        },
+        "FILL": {
+          "phase": "2'b01"
+        },
+        "WASH": {
+          "phase": "2'b10"
+        },
+        "SPIN": {
+          "phase": "2'b11"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_09_ones_detector",
+    "edits": [
+      "add arrow B -> A",
+      "delete arrow A -> C"
+    ],
+    "vision_spec": {
+      "name": "simple_state_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "x",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "width": 1
+        }
+      ],
+      "states": [
+        "A",
+        "B",
+        "C"
+      ],
+      "reset_state": "A",
+      "transitions": [
+        {
+          "from": "A",
+          "to": "B",
+          "cond": "x"
+        },
+        {
+          "from": "A",
+          "to": "C",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "cond": "x"
+        },
+        {
+          "from": "C",
+          "to": "A",
+          "cond": "x == 1'b0"
+        }
+      ],
+      "state_outputs": {
+        "A": {
+          "y": "1'b0"
+        },
+        "B": {
+          "y": "1'b0"
+        },
+        "C": {
+          "y": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "simple_state_machine",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "x",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "y",
+          "width": 1
+        }
+      ],
+      "states": [
+        "A",
+        "B",
+        "C"
+      ],
+      "reset_state": "A",
+      "transitions": [
+        {
+          "from": "C",
+          "to": "A",
+          "cond": "x == 1'b0"
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "cond": "!x"
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "cond": "x"
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "cond": "x"
+        }
+      ],
+      "state_outputs": {
+        "A": {
+          "y": "1'b0"
+        },
+        "B": {
+          "y": "1'b0"
+        },
+        "C": {
+          "y": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_10_game_ctrl",
+    "edits": [
+      "add arrow PLAY -> OVER",
+      "add arrow IDLE -> PLAY",
+      "delete arrow IDLE -> WIN",
+      "edit condition on PLAY -> PAUSE",
+      "edit condition on PLAY -> WIN"
+    ],
+    "vision_spec": {
+      "name": "game_mode_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "start",
+          "width": 1
+        },
+        {
+          "name": "hit",
+          "width": 1
+        },
+        {
+          "name": "pause",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mode",
+          "width": 3
+        }
+      ],
+      "states": [
+        "IDLE",
+        "WIN",
+        "PLAY",
+        "OVER",
+        "PAUSE"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "IDLE",
+          "to": "WIN",
+          "cond": "start"
+        },
+        {
+          "from": "WIN",
+          "to": "IDLE",
+          "cond": "start"
+        },
+        {
+          "from": "WIN",
+          "to": "PLAY",
+          "cond": "start & !hit"
+        },
+        {
+          "from": "PLAY",
+          "to": "WIN",
+          "cond": "hit"
+        },
+        {
+          "from": "PLAY",
+          "to": "OVER",
+          "cond": "hit"
+        },
+        {
+          "from": "PLAY",
+          "to": "PAUSE",
+          "cond": "pause"
+        },
+        {
+          "from": "PAUSE",
+          "to": "PLAY",
+          "cond": "start"
+        },
+        {
+          "from": "OVER",
+          "to": "IDLE",
+          "cond": "start"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "mode": "3'b000"
+        },
+        "WIN": {
+          "mode": "3'b111"
+        },
+        "PLAY": {
+          "mode": "3'b001"
+        },
+        "OVER": {
+          "mode": "3'b100"
+        },
+        "PAUSE": {
+          "mode": "3'b010"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "game_mode_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "start",
+          "width": 1
+        },
+        {
+          "name": "pause",
+          "width": 1
+        },
+        {
+          "name": "hit",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mode",
+          "width": 3
+        }
+      ],
+      "states": [
+        "IDLE",
+        "PLAY",
+        "PAUSE",
+        "OVER",
+        "WIN"
+      ],
+      "reset_state": "IDLE",
+      "transitions": [
+        {
+          "from": "WIN",
+          "to": "IDLE",
+          "cond": "start"
+        },
+        {
+          "from": "WIN",
+          "to": "PLAY",
+          "cond": "start & !hit"
+        },
+        {
+          "from": "PAUSE",
+          "to": "PLAY",
+          "cond": "start"
+        },
+        {
+          "from": "OVER",
+          "to": "IDLE",
+          "cond": "start"
+        },
+        {
+          "from": "PLAY",
+          "to": "OVER",
+          "cond": "(!start && !pause && hit) || (start && !pause && hit)"
+        },
+        {
+          "from": "IDLE",
+          "to": "PLAY",
+          "cond": "start"
+        },
+        {
+          "from": "PLAY",
+          "to": "PAUSE",
+          "cond": "pause"
+        },
+        {
+          "from": "PLAY",
+          "to": "WIN",
+          "cond": "(start && !pause && !hit)"
+        }
+      ],
+      "state_outputs": {
+        "IDLE": {
+          "mode": "3'b000"
+        },
+        "PLAY": {
+          "mode": "3'b001"
+        },
+        "PAUSE": {
+          "mode": "3'b010"
+        },
+        "OVER": {
+          "mode": "3'b100"
+        },
+        "WIN": {
+          "mode": "3'b111"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_11_combo_lock",
+    "edits": [
+      "add arrow OPEN -> LOCKED",
+      "delete arrow ALARM -> K2",
+      "edit condition on K2 -> ALARM",
+      "delete arrow LOCKED -> ALARM",
+      "delete arrow OPEN -> K2"
+    ],
+    "vision_spec": {
+      "name": "lock_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "key",
+          "width": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "unlock",
+          "width": 1
+        },
+        {
+          "name": "err",
+          "width": 1
+        }
+      ],
+      "states": [
+        "LOCKED",
+        "ALARM",
+        "OPEN",
+        "K1",
+        "K2"
+      ],
+      "reset_state": "LOCKED",
+      "transitions": [
+        {
+          "from": "LOCKED",
+          "to": "ALARM",
+          "cond": "key == 2'b00"
+        },
+        {
+          "from": "LOCKED",
+          "to": "K1",
+          "cond": "key == 2'b10"
+        },
+        {
+          "from": "ALARM",
+          "to": "LOCKED",
+          "cond": "key == 2'b00"
+        },
+        {
+          "from": "ALARM",
+          "to": "K2",
+          "cond": "key == 2'b11"
+        },
+        {
+          "from": "K1",
+          "to": "ALARM",
+          "cond": "key == 2'b11"
+        },
+        {
+          "from": "K1",
+          "to": "K2",
+          "cond": "key == 2'b01"
+        },
+        {
+          "from": "K2",
+          "to": "OPEN",
+          "cond": "key == 2'b11"
+        },
+        {
+          "from": "K2",
+          "to": "ALARM",
+          "cond": "key == 2'b00"
+        },
+        {
+          "from": "OPEN",
+          "to": "K2",
+          "cond": "key == 2'b10"
+        }
+      ],
+      "state_outputs": {
+        "LOCKED": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        },
+        "ALARM": {
+          "unlock": "1'b0",
+          "err": "1'b1"
+        },
+        "OPEN": {
+          "unlock": "1'b1",
+          "err": "1'b0"
+        },
+        "K1": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        },
+        "K2": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        }
+      },
+      "board_map": {},
+      "notes": ""
+    },
+    "corrected_spec": {
+      "name": "lock_fsm",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "key",
+          "width": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "unlock",
+          "width": 1
+        },
+        {
+          "name": "err",
+          "width": 1
+        }
+      ],
+      "states": [
+        "LOCKED",
+        "K1",
+        "K2",
+        "OPEN",
+        "ALARM"
+      ],
+      "reset_state": "LOCKED",
+      "transitions": [
+        {
+          "from": "K1",
+          "to": "ALARM",
+          "cond": "key == 2'b11"
+        },
+        {
+          "from": "K1",
+          "to": "K2",
+          "cond": "key == 2'b01"
+        },
+        {
+          "from": "OPEN",
+          "to": "LOCKED",
+          "cond": "key == 2'b00"
+        },
+        {
+          "from": "ALARM",
+          "to": "LOCKED",
+          "cond": "key == 2'b00"
+        },
+        {
+          "from": "K2",
+          "to": "ALARM",
+          "cond": "key == 2'b10"
+        },
+        {
+          "from": "K2",
+          "to": "OPEN",
+          "cond": "key == 2'b11"
+        },
+        {
+          "from": "LOCKED",
+          "to": "K1",
+          "cond": "key == 2'b10"
+        }
+      ],
+      "state_outputs": {
+        "LOCKED": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        },
+        "K1": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        },
+        "K2": {
+          "unlock": "1'b0",
+          "err": "1'b0"
+        },
+        "OPEN": {
+          "unlock": "1'b1",
+          "err": "1'b0"
+        },
+        "ALARM": {
+          "unlock": "1'b0",
+          "err": "1'b1"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  },
+  {
+    "image": "synthetic_12_updown_gray",
+    "edits": [
+      "add arrow G3 -> G1",
+      "add arrow G2 -> G3",
+      "add arrow G2 -> G0",
+      "add arrow G1 -> G3",
+      "add arrow G0 -> G2",
+      "edit condition on G1 -> G0",
+      "delete arrow G2 -> G1"
+    ],
+    "vision_spec": {
+      "name": "up_counter",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "up",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "g",
+          "width": 2
+        }
+      ],
+      "states": [
+        "G0",
+        "G1",
+        "G2",
+        "G3"
+      ],
+      "reset_state": "G0",
+      "transitions": [
+        {
+          "from": "G0",
+          "to": "G1",
+          "cond": "up"
+        },
+        {
+          "from": "G1",
+          "to": "G0",
+          "cond": "up"
+        },
+        {
+          "from": "G1",
+          "to": "G2",
+          "cond": "up"
+        },
+        {
+          "from": "G2",
+          "to": "G1",
+          "cond": "up"
+        },
+        {
+          "from": "G2",
+          "to": "G3",
+          "cond": "up"
+        },
+        {
+          "from": "G3",
+          "to": "G2",
+          "cond": "up"
+        },
+        {
+          "from": "G3",
+          "to": "G1",
+          "cond": "up"
+        }
+      ],
+      "state_outputs": {
+        "G0": {
+          "g": "2'b00"
+        },
+        "G1": {
+          "g": "2'b01"
+        },
+        "G2": {
+          "g": "2'b10"
+        },
+        "G3": {
+          "g": "2'b11"
+        }
+      },
+      "board_map": {},
+      "notes": "The sketch shows 'up=0' inside each state, but this is likely a mislabeling or a state variable, not an output. Since the only output shown is 'g' (with values 00, 01, 10, 11), and 'up' is an input, I have removed 'up' from outputs to avoid duplication. The state outputs are now only for 'g'. | auto-fix: reset_state 'NOT_MARKED' not a state; using G0"
+    },
+    "corrected_spec": {
+      "name": "up_counter",
+      "kind": "moore",
+      "inputs": [
+        {
+          "name": "up",
+          "width": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "g",
+          "width": 2
+        }
+      ],
+      "states": [
+        "G0",
+        "G1",
+        "G3",
+        "G2"
+      ],
+      "reset_state": "G0",
+      "transitions": [
+        {
+          "from": "G3",
+          "to": "G1",
+          "cond": "!up"
+        },
+        {
+          "from": "G2",
+          "to": "G3",
+          "cond": "!up"
+        },
+        {
+          "from": "G2",
+          "to": "G0",
+          "cond": "up"
+        },
+        {
+          "from": "G1",
+          "to": "G3",
+          "cond": "up"
+        },
+        {
+          "from": "G0",
+          "to": "G2",
+          "cond": "!up"
+        },
+        {
+          "from": "G0",
+          "to": "G1",
+          "cond": "up"
+        },
+        {
+          "from": "G1",
+          "to": "G0",
+          "cond": "!up"
+        },
+        {
+          "from": "G3",
+          "to": "G2",
+          "cond": "up"
+        }
+      ],
+      "state_outputs": {
+        "G0": {
+          "g": "2'b00"
+        },
+        "G1": {
+          "g": "2'b01"
+        },
+        "G3": {
+          "g": "2'b11"
+        },
+        "G2": {
+          "g": "2'b10"
+        }
+      },
+      "board_map": {},
+      "notes": "human-corrected (eval)"
+    }
+  }
+]

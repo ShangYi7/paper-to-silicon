@@ -46,6 +46,8 @@ DISABLE_THINKING: bool = _env("DISABLE_THINKING", "1") == "1"
 IVERILOG_BIN: Path = Path(_env("IVERILOG_BIN", r"C:\Code-driven\iverilog\bin"))
 SIM_TIMEOUT_S: float = float(_env("SIM_TIMEOUT_S", "20"))
 MAX_ATTEMPTS: int = int(_env("MAX_ATTEMPTS", "4"))
+# 人工確認 spec 的等待上限（秒）。等待時不佔 GPU；逾時就結束這個 run，不會卡住後面的人。
+CONFIRM_TIMEOUT_S: float = float(_env("CONFIRM_TIMEOUT_S", "1800"))
 
 # --- Storage ---
 RUNS_DIR: Path = Path(_env("RUNS_DIR", str(BACKEND_DIR / "runs")))
