@@ -4,9 +4,9 @@ import { addPress, eventsKey, firstMismatch, lookupCache } from './useBoardSim';
 import { evalCond, simulateSpec } from './specSim';
 import { seqSpec } from '../mock/seqDetector';
 import type { BoardResponse, DesignSpec } from '../types';
-import sharedSpec from '../../../shared/fixtures/spec.json';
-import sharedReq from '../../../shared/fixtures/board_request.json';
-import sharedResp from '../../../shared/fixtures/board_response.json';
+import sharedSpec from '../../../shared/fixtures/traffic_light_scripted/spec.json';
+import sharedReq from '../../../shared/fixtures/traffic_light_scripted/board_request.json';
+import sharedResp from '../../../shared/fixtures/traffic_light_scripted/board_response.json';
 
 describe('fsm layout', () => {
   it('draws the 101 detector without crossing edges', () => {
@@ -41,7 +41,7 @@ describe('fsm layout', () => {
 });
 
 describe('spec model matches the recorded RTL run', () => {
-  it('reproduces shared/fixtures/board_response.json, duration included', () => {
+  it('reproduces shared/fixtures/traffic_light_scripted/board_response.json, duration included', () => {
     const got = simulateSpec(sharedSpec as DesignSpec, sharedReq);
     expect(got.led).toEqual(sharedResp.led);
     expect(got.hex0).toEqual(sharedResp.hex0);
@@ -86,7 +86,7 @@ describe('board batching helpers', () => {
 // ---------- runFacts / verilogTokens ----------
 import { attemptHeadline, checkCounts, runFinding } from './runFacts';
 import { tokenizeLine } from './verilogTokens';
-import sharedEventsForFacts from '../../../shared/fixtures/events.json';
+import sharedEventsForFacts from '../../../shared/fixtures/traffic_light_scripted/events.json';
 import type { AttemptEvent, RunEvent } from '../types';
 import type { RunState } from './useRun';
 

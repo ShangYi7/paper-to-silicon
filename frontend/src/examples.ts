@@ -1,8 +1,8 @@
 // 內建範例 sketch（public/examples）以及 mock mode 用的對應 fixture
-// 紅綠燈範例用後端以真實 iverilog 錄下的 fixtures（shared/fixtures，由 backend/scripts/make_fixtures.py 產生）
-import sharedEvents from '../../shared/fixtures/events.json';
-import sharedSpec from '../../shared/fixtures/spec.json';
-import sharedWave from '../../shared/fixtures/vcd.json';
+// 紅綠燈範例用後端以真實 iverilog 錄下的 fixtures（shared/fixtures/traffic_light_scripted，由 backend/scripts/make_fixtures.py 產生）
+import sharedEvents from '../../shared/fixtures/traffic_light_scripted/events.json';
+import sharedSpec from '../../shared/fixtures/traffic_light_scripted/spec.json';
+import sharedWave from '../../shared/fixtures/traffic_light_scripted/vcd.json';
 import { seqEvents, seqSpec, seqWave } from './mock/seqDetector';
 import type { DesignSpec, RunEvent, WaveJson } from './types';
 

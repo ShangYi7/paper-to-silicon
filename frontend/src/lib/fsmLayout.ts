@@ -101,8 +101,13 @@ export function bestCircularOrder(states: string[], reset: string, pairs: [strin
     }
     const seen = new Set([first]);
     const order = [first];
-    for (let i = 0; i < order.length; i++)
-      for (const nb of adj.get(order[i]) ?? []) if (!seen.has(nb)) (seen.add(nb), order.push(nb));
+    for (let i = 0; i < order.length; i++) {
+      for (const nb of adj.get(order[i]) ?? []) {
+        if (seen.has(nb)) continue;
+        seen.add(nb);
+        order.push(nb);
+      }
+    }
     for (const s of states) if (!seen.has(s)) order.push(s);
     return { order, crossings: scoreOrder(order, pairs).crossings };
   }

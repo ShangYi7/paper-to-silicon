@@ -107,10 +107,11 @@ export default function App() {
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const btn = menuBtn.current; // 選單按鈕常駐，cleanup 時仍是同一個節點
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      menuBtn.current?.focus();
+      btn?.focus();
     };
   }, [menuOpen]);
 
