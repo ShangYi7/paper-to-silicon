@@ -1,0 +1,121 @@
+{
+  "mode": "repair",
+  "passed": true,
+  "attempts": 2,
+  "failure_stage": null,
+  "failure_reason": "",
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "failure_stage": "sim",
+      "first_error": "FAIL step 3: in state K2 with inputs key=2'b10 expected next state ALARM (unlock=1'b0, err=1'b1), got unlock=1, err=0",
+      "llm_seconds": 8.96
+    },
+    {
+      "attempt": 2,
+      "passed": true,
+      "failure_stage": null,
+      "first_error": "",
+      "llm_seconds": 9.88
+    }
+  ],
+  "vision_seconds": 0.0,
+  "llm_seconds": 18.84,
+  "vision_retried": false,
+  "spec": {
+    "name": "combo_lock",
+    "kind": "moore",
+    "inputs": [
+      {
+        "name": "key",
+        "width": 2
+      }
+    ],
+    "outputs": [
+      {
+        "name": "unlock",
+        "width": 1
+      },
+      {
+        "name": "err",
+        "width": 1
+      }
+    ],
+    "states": [
+      "LOCKED",
+      "K1",
+      "K2",
+      "OPEN",
+      "ALARM"
+    ],
+    "reset_state": "LOCKED",
+    "transitions": [
+      {
+        "from": "LOCKED",
+        "to": "K1",
+        "cond": "key == 2'b10"
+      },
+      {
+        "from": "K1",
+        "to": "K2",
+        "cond": "key == 2'b01"
+      },
+      {
+        "from": "K1",
+        "to": "ALARM",
+        "cond": "key == 2'b11"
+      },
+      {
+        "from": "K2",
+        "to": "OPEN",
+        "cond": "key == 2'b11"
+      },
+      {
+        "from": "K2",
+        "to": "ALARM",
+        "cond": "key == 2'b10"
+      },
+      {
+        "from": "OPEN",
+        "to": "LOCKED",
+        "cond": "key == 2'b00"
+      },
+      {
+        "from": "ALARM",
+        "to": "LOCKED",
+        "cond": "key == 2'b00"
+      }
+    ],
+    "state_outputs": {
+      "LOCKED": {
+        "unlock": "1'b0",
+        "err": "1'b0"
+      },
+      "K1": {
+        "unlock": "1'b0",
+        "err": "1'b0"
+      },
+      "K2": {
+        "unlock": "1'b0",
+        "err": "1'b0"
+      },
+      "OPEN": {
+        "unlock": "1'b1",
+        "err": "1'b0"
+      },
+      "ALARM": {
+        "unlock": "1'b0",
+        "err": "1'b1"
+      }
+    },
+    "board_map": {
+      "key": "btn[1:0]",
+      "unlock": "led[0]",
+      "err": "led[1]"
+    },
+    "notes": ""
+  },
+  "spec_warnings": [],
+  "total_seconds": 19.27
+}

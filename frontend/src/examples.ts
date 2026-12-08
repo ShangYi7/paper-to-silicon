@@ -1,5 +1,11 @@
 // 內建範例 sketch（public/examples）以及 mock mode 用的對應 fixture
-// 紅綠燈範例用後端以真實 iverilog 錄下的 fixtures（shared/fixtures/traffic_light_scripted，由 backend/scripts/make_fixtures.py 產生）
+// - combo_lock：真實錄製（shared/fixtures/real_repair），從 ground-truth spec 開始，首輪失敗、模型自己修好
+// - traffic_light：腳本示範（shared/fixtures/traffic_light_scripted，Verilog 是手寫的、log 來自真的 iverilog），
+//   用來示範確認步驟：模型讀反一條箭頭，使用者點一下翻回來
+// - seq_101：手寫的範例事件
+import realEvents from '../../shared/fixtures/real_repair/events.json';
+import realSpec from '../../shared/fixtures/real_repair/spec.json';
+import realWave from '../../shared/fixtures/real_repair/vcd.json';
 import sharedEvents from '../../shared/fixtures/traffic_light_scripted/events.json';
 import sharedSpec from '../../shared/fixtures/traffic_light_scripted/spec.json';
 import sharedWave from '../../shared/fixtures/traffic_light_scripted/vcd.json';
@@ -10,12 +16,14 @@ export interface Example {
   id: string;
   title: string;
   blurb: string;
-  /** Recorded run = 後端真實錄下的事件；Sample run = 手寫的示範事件 */
-  source: 'Recorded run' | 'Sample run';
+  /** Recorded run = 模型真實跑出來的事件；Scripted demo = 腳本化的示範；Sample run = 手寫的範例事件 */
+  source: 'Recorded run' | 'Scripted demo' | 'Sample run';
   image: string;
   spec: DesignSpec;
   /** mock 的確認步驟顯示的「模型讀到的」spec；沒有就等於 spec（讀對了） */
   visionSpec?: DesignSpec;
+  /** 確認步驟上方的說明（這份資料從哪裡來），demo 要誠實標示 */
+  confirmNote?: string;
   events: RunEvent[];
   wave: WaveJson;
 }
@@ -36,20 +44,34 @@ export const EXAMPLES = {
   traffic_light: {
     id: 'traffic_light',
     title: 'Traffic light',
-    blurb: 'Three states and two inputs. The model reads one arrow backwards; flip it, then the code model fixes one line.',
-    source: 'Recorded run',
-    image: '/examples/traffic_light.png',
+    blurb: 'Shows the confirm step: one arrow is read backwards and you flip it. The build after it is scripted.',
+    source: 'Scripted demo',
+    image: `${import.meta.env.BASE_URL}examples/traffic_light.png`,
     spec: tlSpec,
     visionSpec: trafficLightMisread,
+    confirmNote:
+      'Scripted demo. The misread arrow is staged to show the most common vision mistake from the eval, and the repair below uses hand-written Verilog.',
     events: sharedEvents as RunEvent[],
     wave: sharedWave as WaveJson,
+  },
+  combo_lock: {
+    id: 'combo_lock',
+    title: 'Combo lock',
+    blurb: 'Real recording. Attempt 1 fails 13 of 58 checks because two states share an encoding; the model repairs it.',
+    source: 'Recorded run',
+    image: `${import.meta.env.BASE_URL}examples/combo_lock.png`,
+    spec: realSpec as DesignSpec,
+    confirmNote:
+      'Real recording from qwen2.5-coder:7b. It starts from the hand-checked spec for this sketch, not from the vision model, so there is nothing to fix here.',
+    events: realEvents as RunEvent[],
+    wave: realWave as WaveJson,
   },
   seq_101: {
     id: 'seq_101',
     title: '101 detector',
     blurb: 'Lights an LED each time the input reads 1, 0, 1. Takes three attempts.',
     source: 'Sample run',
-    image: '/examples/seq_101.png',
+    image: `${import.meta.env.BASE_URL}examples/seq_101.png`,
     spec: seqSpec,
     events: seqEvents,
     wave: seqWave,

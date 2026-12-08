@@ -42,9 +42,11 @@ export function autoConfirm(): boolean {
 }
 
 export function isMockMode(): boolean {
+  // NOTE: 公開示範建置不得讓網址參數啟用後端連線；本機開發仍可切換資料來源。
+  if (import.meta.env.VITE_MOCK === '1') return true;
   const q = new URLSearchParams(window.location.search);
   if (q.has('mock')) return q.get('mock') !== '0';
-  return import.meta.env.VITE_MOCK === '1';
+  return false;
 }
 
 const API_BASE: string = import.meta.env.VITE_API_BASE ?? '';
@@ -247,7 +249,7 @@ export const mockClient: RunClient = {
           let spec = ex.spec;
           if (!autoConfirm()) {
             const vision = ex.visionSpec ?? ex.spec;
-            onEvent({ type: 'awaiting_confirm', spec: vision, warnings: [], timeout_s: 1800 });
+            onEvent({ type: 'awaiting_confirm', spec: vision, warnings: [], timeout_s: 1800, note: ex.confirmNote });
             spec = state.confirmed ?? (await new Promise<DesignSpec>((resolve) => (state.confirm = resolve)));
             if (cancelled || state.closed) return;
             onEvent({ type: 'confirmed', edited: JSON.stringify(spec) !== JSON.stringify(vision), edits: null });

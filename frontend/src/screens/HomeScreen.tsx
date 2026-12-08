@@ -36,7 +36,7 @@ export function HomeScreen({ mode, onFile, onExample }: Props) {
             <div className="drop-panel">
               <div className="drop-slot demo">
                 <p className="drop-title">Uploads need the live backend</p>
-                <p className="drop-sub">Demo data replays recorded runs, so it can only run the examples. Switch the data source to Live backend to send your own photo.</p>
+                <p className="drop-sub">This demo replays recorded and sample runs. To use your own photo, <a href="https://github.com/ShangYi7/paper-to-silicon#readme">run the full version with local models</a>.</p>
               </div>
             </div>
           ) : (

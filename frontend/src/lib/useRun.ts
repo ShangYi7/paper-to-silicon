@@ -17,6 +17,8 @@ export interface RunState {
   spec?: DesignSpec;
   /** 模型讀到的 spec（確認步驟的起點） */
   visionSpec?: DesignSpec;
+  /** demo 資料的來源說明 */
+  confirmNote?: string;
   /** 確認期限（epoch ms），過了後端會關掉這個 run */
   confirmDeadline?: number;
   /** 使用者確認時有沒有改過 spec */
@@ -74,6 +76,7 @@ function reducer(s: RunState, a: Action): RunState {
             phase: 'confirm',
             stage: 'confirm',
             visionSpec: e.spec,
+            confirmNote: e.note,
             warnings: e.warnings ?? [],
             confirmDeadline: e.deadline ? e.deadline * 1000 : e.timeout_s ? Date.now() + e.timeout_s * 1000 : undefined,
             stageLog: [...s.stageLog, { stage: 'confirm', attempt: 0, at: Date.now() }],

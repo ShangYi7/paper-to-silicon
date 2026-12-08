@@ -579,6 +579,7 @@ export function ConfirmStep({ client, run, onNew }: Props) {
         </span>
       </div>
 
+      {run.confirmNote && <p className="note confirm-note">{run.confirmNote}</p>}
       <div className="confirm-grid">
         <figure className="photo confirm-photo">
           <img src={run.imageUrl} alt={`Uploaded sketch: ${run.sourceLabel ?? ''}`} />

@@ -26,7 +26,7 @@ function modeHref(mock: boolean) {
 }
 
 function HealthLine({ mode, health }: { mode: 'live' | 'mock'; health: Health | null | undefined }) {
-  if (mode === 'mock') return <p className="health">Demo data replays recorded runs. No backend needed.</p>;
+  if (mode === 'mock') return <p className="health"><span>Recorded demo and sample data. The <a href="https://github.com/ShangYi7/paper-to-silicon#readme">full version uses local models</a>.</span></p>;
   if (health === undefined) return <p className="health">Checking the backend</p>;
   if (health === null)
     return (
@@ -95,7 +95,7 @@ export default function App() {
       const existing = q.get('run');
       if (existing && client.mode === 'live') {
         const ex = id && id in EXAMPLES ? EXAMPLES[id] : undefined;
-        attach(existing, ex?.image ?? '/examples/traffic_light.png', ex?.title ?? `Run ${existing}`);
+        attach(existing, ex?.image ?? EXAMPLES.traffic_light.image, ex?.title ?? `Run ${existing}`);
       } else if (id && id in EXAMPLES) runExample(id);
     }, 0);
     return () => window.clearTimeout(t);
@@ -182,9 +182,9 @@ export default function App() {
       <a className={client.mode === 'mock' ? 'on' : undefined} href={modeHref(true)} aria-current={client.mode === 'mock' ? 'true' : undefined}>
         Demo data
       </a>
-      <a className={client.mode === 'live' ? 'on' : undefined} href={modeHref(false)} aria-current={client.mode === 'live' ? 'true' : undefined}>
+      {import.meta.env.VITE_MOCK !== '1' && <a className={client.mode === 'live' ? 'on' : undefined} href={modeHref(false)} aria-current={client.mode === 'live' ? 'true' : undefined}>
         Live backend
-      </a>
+      </a>}
     </div>
   );
 

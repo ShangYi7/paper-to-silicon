@@ -1920,6 +1920,9 @@ button.attempt-head:hover {
   scrollbar-color: var(--muted) var(--raised);
 }
 /* ---------- 確認 spec（vision 之後、寫 code 之前） ---------- */
+.confirm-note {
+  margin: -6px 0 14px;
+}
 .confirm-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
