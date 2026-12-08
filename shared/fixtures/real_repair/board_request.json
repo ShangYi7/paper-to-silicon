@@ -1,0 +1,81 @@
+{
+  "cycles": 24,
+  "btn_events": [
+    {
+      "cycle": 1,
+      "btn": 1
+    },
+    {
+      "cycle": 3,
+      "btn": 0
+    },
+    {
+      "cycle": 5,
+      "btn": 0
+    },
+    {
+      "cycle": 5,
+      "btn": 1
+    },
+    {
+      "cycle": 6,
+      "btn": 0
+    },
+    {
+      "cycle": 6,
+      "btn": 1
+    },
+    {
+      "cycle": 8,
+      "btn": 1
+    },
+    {
+      "cycle": 9,
+      "btn": 0
+    },
+    {
+      "cycle": 9,
+      "btn": 1
+    },
+    {
+      "cycle": 10,
+      "btn": 0
+    },
+    {
+      "cycle": 10,
+      "btn": 1
+    },
+    {
+      "cycle": 12,
+      "btn": 1
+    },
+    {
+      "cycle": 13,
+      "btn": 0
+    },
+    {
+      "cycle": 14,
+      "btn": 1
+    },
+    {
+      "cycle": 15,
+      "btn": 1
+    },
+    {
+      "cycle": 17,
+      "btn": 1
+    },
+    {
+      "cycle": 18,
+      "btn": 0
+    },
+    {
+      "cycle": 19,
+      "btn": 0
+    },
+    {
+      "cycle": 19,
+      "btn": 1
+    }
+  ]
+}

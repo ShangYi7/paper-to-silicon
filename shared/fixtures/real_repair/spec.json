@@ -1,0 +1,93 @@
+{
+  "name": "combo_lock",
+  "kind": "moore",
+  "inputs": [
+    {
+      "name": "key",
+      "width": 2
+    }
+  ],
+  "outputs": [
+    {
+      "name": "unlock",
+      "width": 1
+    },
+    {
+      "name": "err",
+      "width": 1
+    }
+  ],
+  "states": [
+    "LOCKED",
+    "K1",
+    "K2",
+    "OPEN",
+    "ALARM"
+  ],
+  "reset_state": "LOCKED",
+  "transitions": [
+    {
+      "from": "LOCKED",
+      "to": "K1",
+      "cond": "key == 2'b10"
+    },
+    {
+      "from": "K1",
+      "to": "K2",
+      "cond": "key == 2'b01"
+    },
+    {
+      "from": "K1",
+      "to": "ALARM",
+      "cond": "key == 2'b11"
+    },
+    {
+      "from": "K2",
+      "to": "OPEN",
+      "cond": "key == 2'b11"
+    },
+    {
+      "from": "K2",
+      "to": "ALARM",
+      "cond": "key == 2'b10"
+    },
+    {
+      "from": "OPEN",
+      "to": "LOCKED",
+      "cond": "key == 2'b00"
+    },
+    {
+      "from": "ALARM",
+      "to": "LOCKED",
+      "cond": "key == 2'b00"
+    }
+  ],
+  "state_outputs": {
+    "LOCKED": {
+      "unlock": "1'b0",
+      "err": "1'b0"
+    },
+    "K1": {
+      "unlock": "1'b0",
+      "err": "1'b0"
+    },
+    "K2": {
+      "unlock": "1'b0",
+      "err": "1'b0"
+    },
+    "OPEN": {
+      "unlock": "1'b1",
+      "err": "1'b0"
+    },
+    "ALARM": {
+      "unlock": "1'b0",
+      "err": "1'b1"
+    }
+  },
+  "board_map": {
+    "key": "btn[1:0]",
+    "unlock": "led[0]",
+    "err": "led[1]"
+  },
+  "notes": ""
+}

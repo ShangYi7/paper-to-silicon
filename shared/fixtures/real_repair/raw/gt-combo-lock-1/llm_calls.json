@@ -1,0 +1,12 @@
+[
+  {
+    "model": "qwen2.5-coder:7b",
+    "wall_s": 9.78,
+    "load_s": 0.01,
+    "prompt_tokens": 1232,
+    "prompt_s": 0.31,
+    "out_tokens": 512,
+    "gen_s": 7.09,
+    "done_reason": "stop"
+  }
+]
