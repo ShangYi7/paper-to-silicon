@@ -24,11 +24,16 @@ export interface DesignSpec {
   notes?: string;
 }
 
-export type StageName = 'vision' | 'rtl' | 'sim' | 'repair' | 'done';
+export type StageName = 'vision' | 'confirm' | 'rtl' | 'sim' | 'repair' | 'done';
 
 export type RunEvent =
   | { type: 'stage'; stage: StageName; attempt?: number }
   | { type: 'spec'; spec: DesignSpec; warnings?: string[] }
+  // vision 之後暫停，等使用者確認 spec（POST /api/runs/{id}/spec）；deadline 是 epoch 秒
+  | { type: 'awaiting_confirm'; spec: DesignSpec; warnings?: string[]; deadline?: number; timeout_s?: number }
+  | { type: 'confirmed'; edited: boolean; edits?: number | null }
+  // 前端自己產生（不是後端事件）：SSE 斷線重連中 / 已恢復
+  | { type: 'connection'; status: 'reconnecting' | 'ok' }
   | {
       type: 'attempt';
       attempt: number;

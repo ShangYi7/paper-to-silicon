@@ -55,28 +55,50 @@ export default function App() {
   const [health, setHealth] = useState<Health | null>();
   const menuBtn = useRef<HTMLButtonElement>(null);
 
+  // 在 app 裡離開一個還在等確認的 run（開新 run、回首頁）就取消它，不讓它佔著等到逾時。
+  // 直接關掉分頁則不取消：網址上有 ?run=<id>，回來還能接著確認，否則後端逾時後自己關掉。
+  // 用 ref 讀目前的 run，讓 leave / runExample 的 identity 不隨 run 狀態改變（否則 ?example= 的 effect 會重跑）
+  const pendingRun = useRef<string | undefined>();
+  pendingRun.current = run.phase === 'confirm' ? run.runId : undefined;
+  const leave = useCallback(() => {
+    if (pendingRun.current) void client.cancel(pendingRun.current);
+  }, [client]);
+
   const runExample = useCallback(
     (id: ExampleId) => {
       setMenuOpen(false);
+      leave();
       start({ exampleId: id, imageUrl: EXAMPLES[id].image, label: EXAMPLES[id].title });
     },
-    [start],
+    [start, leave],
   );
-  const runFile = useCallback((file: File) => start({ file, imageUrl: URL.createObjectURL(file), label: file.name }), [start]);
+  const runFile = useCallback(
+    (file: File) => {
+      leave();
+      start({ file, imageUrl: URL.createObjectURL(file), label: file.name });
+    },
+    [start, leave],
+  );
   const goHome = useCallback(() => {
     setMenuOpen(false);
+    leave();
     reset();
-  }, [reset]);
+  }, [reset, leave]);
 
   // ?example=traffic_light 直接開跑；?run=<id> 接上後端已存在的 run（拍影片時方便）
+  // 延到下一個 tick 再做：React StrictMode（dev）會掛載兩次，第一次的 timer 會被 cleanup 取消，
+  // 否則會對後端開兩個 run。
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const id = q.get('example') as ExampleId | null;
-    const existing = q.get('run');
-    if (existing && client.mode === 'live') {
-      const ex = id && id in EXAMPLES ? EXAMPLES[id] : undefined;
-      attach(existing, ex?.image ?? '/examples/traffic_light.png', ex?.title ?? `Run ${existing}`);
-    } else if (id && id in EXAMPLES) runExample(id);
+    const t = window.setTimeout(() => {
+      const q = new URLSearchParams(window.location.search);
+      const id = q.get('example') as ExampleId | null;
+      const existing = q.get('run');
+      if (existing && client.mode === 'live') {
+        const ex = id && id in EXAMPLES ? EXAMPLES[id] : undefined;
+        attach(existing, ex?.image ?? '/examples/traffic_light.png', ex?.title ?? `Run ${existing}`);
+      } else if (id && id in EXAMPLES) runExample(id);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [runExample, attach, client.mode]);
 
   useEffect(() => {

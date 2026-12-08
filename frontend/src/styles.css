@@ -822,7 +822,7 @@ h1 {
 /* ---------- pipeline strip ---------- */
 .strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin-bottom: var(--gap);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
@@ -1919,6 +1919,502 @@ button.attempt-head:hover {
 .wave.scrolls {
   scrollbar-color: var(--muted) var(--raised);
 }
+/* ---------- 確認 spec（vision 之後、寫 code 之前） ---------- */
+.confirm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.confirm-photo {
+  position: sticky;
+  top: 16px;
+}
+.confirm-editor {
+  min-width: 0;
+}
+.ed-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ed-toolbar-gap {
+  flex: 1;
+}
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-control);
+  background: var(--raised);
+}
+.seg button {
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--sheet);
+  color: var(--text);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.btn.ghost:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+.btn.danger {
+  color: var(--neg);
+}
+.btn.small.icon {
+  width: 26px;
+}
+.ed-hint {
+  margin: 10px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ed-wrap {
+  margin-inline: auto;
+  position: relative;
+  margin-top: 4px;
+}
+.ed-wrap .state-diagram {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+}
+.ed-wrap.linking .ed-node {
+  cursor: crosshair;
+}
+.ed-edge .ed-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.ed-edge .ed-hit:focus {
+  outline: none;
+}
+.ed-edge:hover .ed-line,
+.ed-edge:has(.ed-hit:focus-visible) .ed-line {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.ed-head-base {
+  fill: var(--muted);
+}
+.ed-head-sel {
+  fill: var(--data);
+}
+.ed-head-bad {
+  fill: var(--neg);
+}
+.ed-label {
+  cursor: text;
+}
+.ed-label:focus {
+  outline: none;
+}
+.ed-label-bg {
+  stroke: var(--control);
+  stroke-width: 1;
+  transition: stroke 150ms var(--ease);
+}
+.ed-label:hover .ed-label-bg,
+.ed-label:focus-visible .ed-label-bg {
+  stroke: var(--text);
+}
+.ed-edge.sel .ed-line {
+  stroke: var(--data);
+  stroke-width: 2;
+}
+.ed-edge.sel .ed-label-bg {
+  stroke: var(--data);
+  fill: var(--data-soft);
+}
+.ed-edge.bad .ed-line {
+  stroke: var(--neg);
+}
+.ed-edge.bad .ed-label-bg {
+  stroke: var(--neg);
+  fill: var(--neg-soft);
+}
+.ed-edge.bad .sd-label {
+  fill: var(--neg);
+}
+.ed-edge.flash .ed-line {
+  stroke: var(--data);
+  stroke-width: 2.5;
+  animation: ed-flash 900ms var(--ease);
+}
+@keyframes ed-flash {
+  from {
+    stroke-dasharray: 6 6;
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dasharray: 6 0;
+    stroke-dashoffset: 0;
+  }
+}
+.ed-node {
+  cursor: pointer;
+}
+.ed-node:focus {
+  outline: none;
+}
+.ed-node:hover circle:first-child,
+.ed-node:focus-visible circle:first-child {
+  stroke-width: 2;
+}
+.ed-node.sel circle:first-child,
+.ed-node.link-from circle:first-child {
+  stroke: var(--data);
+  stroke-width: 2.25;
+  fill: var(--data-soft);
+}
+.ed-node.bad circle:first-child {
+  stroke: var(--neg);
+  stroke-width: 2;
+  fill: var(--neg-soft);
+}
+.ed-node.warn circle:first-child {
+  stroke: var(--pill-warn-fg);
+  stroke-dasharray: 4 3;
+}
+/* 浮動編輯框：掛在圖的 wrapper 裡（不被 overflow 裁切），位置用百分比對齊 SVG 座標 */
+.ed-pop {
+  position: absolute;
+  z-index: 5;
+  width: min(300px, calc(100vw - 48px));
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-card);
+  background: var(--sheet);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  transform: translateX(-50%);
+  animation: ed-pop-in 150ms var(--ease);
+}
+.ed-pop.left {
+  transform: translateX(-24px);
+}
+.ed-pop.right {
+  transform: translateX(calc(-100% + 24px));
+}
+@keyframes ed-pop-in {
+  from {
+    opacity: 0;
+    margin-top: 0;
+  }
+}
+.ed-pop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ed-field b {
+  color: var(--text);
+  font-weight: 600;
+}
+.ed-field.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.ed-field.inline span {
+  min-width: 56px;
+}
+.ed-input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-control);
+  background: var(--sheet);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+.ed-input.mono,
+.mono {
+  font-family: var(--mono); /* taste-skill-ignore: Verilog identifiers, logs or model IDs */
+}
+.ed-input.small {
+  height: 26px;
+  width: 96px;
+  font-size: 12px;
+}
+.ed-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.ed-input.invalid {
+  border-color: var(--neg);
+  background: var(--neg-soft);
+}
+.ed-help {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ed-help.bad {
+  color: var(--neg);
+}
+.ed-help code,
+.ed-path {
+  font-family: var(--mono); /* taste-skill-ignore: Verilog identifiers, logs or model IDs */
+  font-size: 11px;
+}
+.ed-path {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.ed-pop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rule);
+}
+.ed-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 32px 16px;
+  border: 1px dashed var(--control);
+  border-radius: var(--r-card);
+  color: var(--muted);
+}
+.ed-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.ed-ports {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ed-ports-label {
+  width: 64px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--raised);
+}
+.ed-chip code {
+  font-family: var(--mono); /* taste-skill-ignore: Verilog identifiers, logs or model IDs */
+  font-size: 12px;
+}
+.ed-chip.bad {
+  border-color: var(--neg-border);
+  background: var(--neg-soft);
+}
+.ed-width {
+  height: 20px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ed-chip-x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ed-chip-x:hover {
+  background: var(--active);
+  color: var(--text);
+}
+.ed-chip-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ed-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ed-issues li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-control);
+  font-size: 13px;
+}
+.ed-issues li.bad {
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+.ed-issues li.warn {
+  background: var(--pill-warn-bg);
+  color: var(--pill-warn-fg);
+}
+.ed-issues li > svg {
+  flex: none;
+}
+.ed-issues li .btn {
+  margin-left: auto;
+  color: var(--text);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ed-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.build-btn {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.ed-footer-note {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ed-footer-note.bad {
+  color: var(--neg);
+}
+.ed-table-wrap {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+.ed-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ed-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+}
+.ed-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.ed-table td .ed-input {
+  width: 100%;
+}
+.ed-table tr.bad td {
+  background: var(--neg-soft);
+}
+.ed-row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.ed-add-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.conn-note {
+  margin: calc(var(--gap) * -0.5) 0 var(--gap);
+  font-size: 13px;
+  color: var(--pill-warn-fg);
+}
+.demo-note {
+  margin: calc(var(--gap) * -0.5) 0 var(--gap);
+}
+@media (max-width: 1060px) {
+  .confirm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .confirm-photo {
+    position: static;
+    max-width: 420px;
+  }
+}
+@media (max-width: 640px) {
+  .ed-toolbar-gap {
+    display: none;
+  }
+  .build-btn {
+    width: 100%;
+  }
+  .ed-ports-label {
+    width: 100%;
+  }
+}
+
 /* ---------- 斷點 ---------- */
 @media (max-width: 1180px) {
   .span-5,

@@ -257,26 +257,39 @@ async def create_run(
     return {"run_id": run_id}
 
 
+HEARTBEAT_S = 10.0
+
+
 @app.get("/api/runs/{run_id}/events")
-async def events(run_id: str, request: Request):
-    """SSE。每個事件帶 id（= 在事件列表的 index）；斷線重連時瀏覽器送 Last-Event-ID，只補送之後的事件。"""
+async def events(run_id: str, request: Request, last_id: str = ""):
+    """SSE。每個事件帶 id（= 在事件列表的 index）；重連時瀏覽器送 Last-Event-ID header
+    （或前端自己重連時用 ?last_id=），只補送之後的事件。
+
+    閒置時每 HEARTBEAT_S 秒送一個具名事件 `ping`（不是 SSE 註解），讓前端偵測「連線還活著」：
+    經過 dev proxy 時，後端掛掉不一定會讓瀏覽器收到錯誤，前端要靠心跳逾時自己重連。
+    """
     run = _get_run(run_id)
-    last_id = request.headers.get("last-event-id", "")
-    start = int(last_id) + 1 if last_id.isdigit() else 0
+    last = request.headers.get("last-event-id", "") or last_id
+    start = int(last) + 1 if last.isdigit() else 0
 
     async def stream():
         i = start
+        quiet_since = time.monotonic()
         while True:
             while i < len(run.events):
                 yield {"id": str(i), "data": json.dumps(run.events[i])}
                 i += 1
+                quiet_since = time.monotonic()
             if run.finished and i >= len(run.events):
                 return
             if await request.is_disconnected():
                 return
+            if time.monotonic() - quiet_since >= HEARTBEAT_S:
+                yield {"event": "ping", "data": "{}"}
+                quiet_since = time.monotonic()
             await asyncio.sleep(0.2)
 
-    return EventSourceResponse(stream(), ping=15)
+    return EventSourceResponse(stream())
 
 
 class ConfirmBody(BaseModel):

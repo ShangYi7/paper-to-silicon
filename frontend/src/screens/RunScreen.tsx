@@ -10,6 +10,8 @@ import { StateDiagram } from '../components/StateDiagram';
 import { Waveform } from '../components/Waveform';
 import { IconClock, IconDownload, IconPlus } from '../components/Icons';
 import { BoardSection } from './BoardSection';
+import { ConfirmStep } from './ConfirmStep';
+import { mockMatchesRecording } from '../lib/api';
 
 const MAX_ATTEMPTS = 4;
 
@@ -26,9 +28,10 @@ function useElapsed(start?: number, end?: number) {
 
 const portName = (p: { name: string; width: number }) => (p.width > 1 ? `${p.name}[${p.width - 1}:0]` : p.name);
 
-function SpecFacts({ spec, warnings }: { spec: DesignSpec; warnings: string[] }) {
+function SpecFacts({ spec, warnings, edited }: { spec: DesignSpec; warnings: string[]; edited?: boolean }) {
   return (
     <>
+      {edited && <p className="note">You edited the model's reading before the build.</p>}
       <table className="facts">
         <tbody>
           <tr>
@@ -127,7 +130,10 @@ export function RunScreen({ client, run, onNew }: Props) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [last, run.spec?.name]);
 
-  const title = run.spec?.name ?? (run.phase === 'error' ? 'Run stopped' : 'Reading sketch');
+  const title = run.spec?.name ?? run.visionSpec?.name ?? (run.phase === 'error' ? 'Run stopped' : 'Reading sketch');
+  const confirming = run.phase === 'confirm' && !!run.visionSpec;
+  // demo data：錄好的 build 是照原圖做的；使用者確認的 spec 不一樣時要講清楚，code 與波形不是照修改寫的
+  const mockMismatch = client.mode === 'mock' && !!run.runId && !!run.spec && run.edited === true && !mockMatchesRecording(run.runId, run.spec);
   const codeStarted = run.visited.includes('rtl') || sorted.length > 0;
 
   return (
@@ -135,7 +141,8 @@ export function RunScreen({ client, run, onNew }: Props) {
       <header className="page-head">
         <div className="page-head-text">
           <h1>
-            <span className={run.spec ? 'mono-title' : undefined}>{title}</span>
+            <span className={run.spec || run.visionSpec ? 'mono-title' : undefined}>{title}</span>
+            {confirming && <span className="pill pill-neutral">Waiting for you</span>}
             {run.phase === 'done' && <span className={`pill ${run.passed ? 'pill-pos' : 'pill-neg'}`}>{run.passed ? 'Passed' : 'Failed'}</span>}
           </h1>
           <p className="page-sub" aria-live="polite">
@@ -165,6 +172,19 @@ export function RunScreen({ client, run, onNew }: Props) {
       </header>
 
       <PipelineRail run={run} />
+
+      {run.reconnecting && (
+        <p className="conn-note" role="status">
+          Reconnecting to the backend. Your edits stay on this page.
+        </p>
+      )}
+
+      {mockMismatch && (
+        <p className="note warn demo-note">
+          Demo data replays a build recorded for the drawing. Your spec is a different circuit, so the code and waveform below
+          don't reflect your edits. The board follows your spec.
+        </p>
+      )}
 
       {run.phase === 'error' && (
         <div className="alert" role="alert">
@@ -212,9 +232,13 @@ export function RunScreen({ client, run, onNew }: Props) {
       )}
 
       <div className="run-grid">
+        {confirming ? (
+          <ConfirmStep key={run.runId} client={client} run={run} onNew={onNew} />
+        ) : (
+        <>
         <section className="panel span-5" aria-labelledby="read-h">
           <h2 id="read-h" className="panel-title">
-            What the model read
+            {run.edited ? 'Spec you confirmed' : 'What the model read'}
           </h2>
           <figure className="photo">
             <img src={run.imageUrl} alt={`Uploaded sketch: ${run.sourceLabel ?? ''}`} />
@@ -223,7 +247,7 @@ export function RunScreen({ client, run, onNew }: Props) {
           {run.spec ? (
             <div className="spec-view">
               <StateDiagram spec={run.spec} />
-              <SpecFacts spec={run.spec} warnings={run.warnings} />
+              <SpecFacts spec={run.spec} warnings={run.warnings} edited={run.edited} />
             </div>
           ) : run.phase === 'error' ? (
             <p className="block-msg">No spec was read from this photo.</p>
@@ -244,9 +268,11 @@ export function RunScreen({ client, run, onNew }: Props) {
           {codeStarted ? (
             <RepairTimeline attempts={run.attempts} running={run.phase === 'running'} maxAttempts={MAX_ATTEMPTS} />
           ) : (
-            <p className="block-msg">{run.phase === 'error' ? 'No code was written.' : 'The code model starts after the sketch is read.'}</p>
+            <p className="block-msg">{run.phase === 'error' ? 'No code was written.' : 'The code model starts after you confirm the spec.'}</p>
           )}
         </section>
+        </>
+        )}
 
         {run.phase === 'done' && run.spec && run.runId && <BoardSection key={run.runId} client={client} runId={run.runId} spec={run.spec} passed={!!run.passed} />}
 

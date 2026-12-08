@@ -6,6 +6,7 @@ import { IconCheck, IconX } from './Icons';
 
 const STEPS: { key: StageName; label: string; tool: string }[] = [
   { key: 'vision', label: 'Read sketch', tool: 'Vision model' },
+  { key: 'confirm', label: 'Check spec', tool: 'You' },
   { key: 'rtl', label: 'Write Verilog', tool: 'Code model' },
   { key: 'sim', label: 'Simulate', tool: 'Icarus Verilog' },
   { key: 'repair', label: 'Repair', tool: 'Code model' },
@@ -23,18 +24,22 @@ export function PipelineRail({ run }: { run: RunState }) {
       {STEPS.map((step) => {
         const visited = run.visited.includes(step.key);
         let status: Status = 'todo';
-        if (run.phase === 'running' && run.stage === step.key) status = 'current';
+        if ((run.phase === 'running' || run.phase === 'confirm') && run.stage === step.key) status = 'current';
         else if (visited) status = 'done';
+        // 確認步驟被跳過（auto-confirm 或舊的 run）
+        if (step.key === 'confirm' && !visited && run.visited.includes('rtl')) status = 'skipped';
         if (step.key === 'repair' && run.phase === 'done' && !visited) status = 'skipped';
         if (run.phase === 'error' && run.stage === step.key) status = 'failed';
         if (step.key === 'done' && run.phase === 'done' && !run.passed) status = 'failed';
 
         const t = times[step.key];
         let detail = step.tool;
-        if (status === 'skipped') detail = 'Not needed';
+        if (status === 'skipped') detail = step.key === 'confirm' ? 'Skipped' : 'Not needed';
         else if (step.key === 'repair' && repairs > 0) detail = `${repairs} ${repairs === 1 ? 'fix' : 'fixes'}`;
         else if (step.key === 'sim' && sims > 1) detail = `${sims} runs`;
         else if (step.key === 'done' && status === 'failed') detail = 'No passing design';
+        else if (step.key === 'confirm' && status === 'current') detail = 'Waiting for you';
+        else if (step.key === 'confirm' && status === 'done') detail = run.edited ? 'Edited' : 'Confirmed as read';
 
         return (
           <li key={step.key} className={`strip-cell ${status}`} aria-current={status === 'current' ? 'step' : undefined}>

@@ -14,18 +14,33 @@ export interface Example {
   source: 'Recorded run' | 'Sample run';
   image: string;
   spec: DesignSpec;
+  /** mock 的確認步驟顯示的「模型讀到的」spec；沒有就等於 spec（讀對了） */
+  visionSpec?: DesignSpec;
   events: RunEvent[];
   wave: WaveJson;
 }
+
+const tlSpec = sharedSpec as DesignSpec;
+
+/**
+ * 影片的關鍵畫面：模型把 GREEN → YELLOW 那條箭頭讀反了（eval 裡最常見的錯，見 docs/BUILDLOG.md），
+ * YELLOW 因此從 RED 走不到，確認畫面會標出來；使用者點一下箭頭把它翻回來，再按「Looks right, build it」。
+ */
+export const trafficLightMisread: DesignSpec = {
+  ...tlSpec,
+  transitions: tlSpec.transitions.map((t) => (t.from === "GREEN" && t.to === "YELLOW" ? { ...t, from: "YELLOW", to: "GREEN" } : t)),
+  notes: "Read 3 states and 3 arrows. Arrow from YELLOW back to RED has no label; assumed unconditional.",
+};
 
 export const EXAMPLES = {
   traffic_light: {
     id: 'traffic_light',
     title: 'Traffic light',
-    blurb: 'Three states and two inputs. The first attempt fails 13 of 31 checks and the model fixes one line.',
+    blurb: 'Three states and two inputs. The model reads one arrow backwards; flip it, then the code model fixes one line.',
     source: 'Recorded run',
     image: '/examples/traffic_light.png',
-    spec: sharedSpec as DesignSpec,
+    spec: tlSpec,
+    visionSpec: trafficLightMisread,
     events: sharedEvents as RunEvent[],
     wave: sharedWave as WaveJson,
   },

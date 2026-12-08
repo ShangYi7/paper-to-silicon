@@ -75,7 +75,12 @@ function findingText(run: RunState): string {
   const sorted = [...run.attempts].sort((x, y) => x.attempt - y.attempt);
   const n = sorted.length;
   if (run.phase === 'error') return run.error ? `The run stopped: ${run.error}` : 'The run stopped.';
+  if (run.phase === 'confirm' && run.visionSpec) {
+    const v = run.visionSpec;
+    return `Read ${plural(v.states.length, 'state')} and ${plural(v.transitions.length, 'transition')}. Check them against your drawing before any code is written.`;
+  }
   if (run.phase === 'running') {
+    if (!run.spec && run.visionSpec) return 'Spec confirmed. Waiting for the code model.';
     if (!run.spec) return 'Reading the sketch into states and transitions.';
     if (n === 0) return `Read ${plural(run.spec.states.length, 'state')} and ${plural(run.spec.transitions.length, 'transition')}. Writing Verilog and a testbench.`;
     const last = sorted[n - 1];
