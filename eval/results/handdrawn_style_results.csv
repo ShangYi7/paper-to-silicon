@@ -1,0 +1,7 @@
+case,image,difficulty,vision_ok,vision_retried,states_match,transitions_f1,spec_equiv,spec_equiv_single_active,min_edits,sim_pass,e2e_pass,attempts,failure_stage,failure_reason,vision_s,rtl_llm_s,build_s,total_s
+01_traffic,eval/cases_handdrawn_style/01_traffic.jpg,easy,True,False,True,1.0,True,True,0,True,True,1,,,38.94,13.45,14.01,52.95
+02_seq101,eval/cases_handdrawn_style/02_seq101.jpg,medium,True,False,False,0.545,False,False,3,True,False,1,spec_mismatch,design matches vision spec but fails ground-truth testbench,37.99,7.23,7.49,45.48
+03_counter,eval/cases_handdrawn_style/03_counter.jpg,easy,True,False,True,1.0,True,True,0,True,True,1,,,31.73,7.34,7.61,39.34
+04_lock,eval/cases_handdrawn_style/04_lock.jpg,medium,True,False,True,0.833,False,False,1,True,True,1,,,28.82,7.32,7.61,36.43
+05_vending,eval/cases_handdrawn_style/05_vending.jpg,easy,True,False,True,1.0,True,True,0,True,True,1,,,24.43,6.37,6.64,31.07
+06_traffic_messy,eval/cases_handdrawn_style/06_traffic_messy.jpg,hard,True,False,True,1.0,True,True,0,True,True,1,,,25.21,6.76,7.06,32.27

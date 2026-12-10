@@ -2,6 +2,17 @@
 
 ## 更新日期：2026-12-10
 
+### 六張手繪風格圖完成本機 Ollama 評測，揭露序列偵測讀圖錯誤與密碼鎖漏測
+
+- 現象：前次僅完成 Gemini Nano Banana 3 合成手繪風格照片的離線驗證，尚無實際本機推論結果；不能將合成照片當成真人手機實拍。
+- 技術細節：以 `qwen3-vl:8b-instruct`、`qwen2.5-coder:7b` 執行 `eval/run_handdrawn_style_eval.py --fresh-vision`。6／6 張產生有效規格並首次通過讀圖規格模擬，皆為 1 次 RTL 嘗試、0 次自我修正；4／6 張規格符合真值，原始真值 testbench 通過 5／6，平均讀圖 31.19 秒、RTL 模型 8.08 秒、建置 8.40 秒、合計 39.59 秒（建置已含 RTL 模型耗時）。`02_seq101.jpg` 真值檢查 10／41 失敗；`04_lock.jpg` 原始 46 項檢查雖通過，定向 `a,a,b,a` 補測仍會錯誤解鎖，納入此證據後僅 4／6 有真值行為支持。`06_traffic_messy.jpg` 本次成功，合計 32.27 秒，未重現困難失敗。
+- 驗證：真實本機 Ollama 與 `iverilog`／`vvp` 執行完成；CSV／JSON 保留原始數據，報告另列密碼鎖測試覆蓋缺口。既有基準及結果共 39 個追蹤檔案 SHA-256 比對一致，原本 12 張案例未改；四個新增／修改檔案無本機絕對路徑，文件連結與 `git diff --check` 通過。未驗證瀏覽器、實體 FPGA 或部署，未重跑既有基準，版號不變；僅本機提交，不推送。
+- **修改檔案**：
+  - `eval/results/handdrawn_style_results.csv`
+  - `eval/results/handdrawn_style_results.json`
+  - `eval/results/handdrawn_style_eval.md`
+  - `CHANGELOG.md`
+
 ### 新增 6 張手繪風格狀態機測試集與獨立評測腳本（待本機 Ollama 推論）
 
 - 現象：既有評測集僅涵蓋 12 張程式繪製的 `eval/sketches/synthetic/` 基準圖，缺少針對逼真手繪風格、光照陰影與歪斜構圖的獨立測試案例與隔離評測入口；若直接跑原 `eval/run_eval.py` 也會覆寫既有基準結果。
