@@ -14,7 +14,7 @@ Photograph a hand-drawn state machine, check what the AI read, and get Verilog y
 
 - Live demo (replays recorded runs, no GPU needed): https://shangyi7.github.io/paper-to-silicon/
 - Code: https://github.com/ShangYi7/paper-to-silicon
-- Video: TODO (YouTube or Vimeo URL, public or unlisted)
+- Video: https://youtu.be/uy0nHVM-JHM
 
 ## Inspiration (who it's for and the problem)
 
@@ -114,6 +114,6 @@ Shang Yi Hsieh, solo. Every role, working with the AI agents above.
 - [x] License: MIT
 - [x] No API keys in the repo. The project uses no paid API; `backend/.env` is git-ignored and `.env.example` only has localhost settings.
 - [x] Screenshots are from the real prototype (`docs/screenshots/`)
-- [ ] TODO: video URL, opened in a private window to confirm it plays without signing in
+- [x] Video URL: https://youtu.be/uy0nHVM-JHM (YouTube oEmbed returned it without signing in on 2026-12-10)
 - [ ] TODO: upload 3 to 5 screenshots to the Devpost gallery. Suggested: `16-confirm-misread.png`, `17-confirm-flipped.png`, `03-repairing.png`, `05-done-full.png`, `06-board.png`
-- [ ] TODO: the video doubles as the backup for the live demo, since live mode needs local models
+- [x] The video (https://youtu.be/uy0nHVM-JHM) doubles as the backup for the live demo, since live mode needs local models

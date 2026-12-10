@@ -2,6 +2,17 @@
 
 ## 更新日期：2026-12-10
 
+### 中英 README 與 Devpost 稿補上 Demo 影片網址
+
+- 現象：Demo 影片已上傳 YouTube，但 README、繁中 README 與 Devpost 提交稿的影片欄位還是 `TODO`，評審點不到影片。
+- 技術細節：`README.md`、`README.zh-TW.md` 開頭連結區的 Demo 影片 `TODO` 改成 https://youtu.be/uy0nHVM-JHM；`docs/DEVPOST.md` 的 Links 區 Video 欄位改成同一網址，提交前檢查清單的「影片網址」與「影片兼作 live demo 備援」兩項從 `TODO` 改為已勾選並附上網址。其他正文、數據與連結未改動。
+- 驗證：三個檔案不再有影片相關 `TODO`；YouTube oEmbed 未登入查詢回 200，影片可公開存取；修改檔案無本機絕對路徑；`git diff --check` 通過。純文件變更，版號不變；僅本機提交，不推送。
+- **修改檔案**：
+  - `README.md`
+  - `README.zh-TW.md`
+  - `docs/DEVPOST.md`
+  - `CHANGELOG.md`
+
 ### 中英 README 與 Devpost 稿補上手繪風格壓力測試結果，並誠實揭露真值測試盲點
 
 - 現象：6 張手繪風格圖的評測報告已完成，但 README、繁中 README 與 Devpost 提交稿都還沒提到這組結果，評審看不到；限制段落也只寫「全部是合成草圖」，沒有說明這 6 張是 AI 生成照片、也沒揭露自動真值 testbench 只比對輸出的盲點。

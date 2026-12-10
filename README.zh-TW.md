@@ -5,7 +5,7 @@
 拍下一張手繪的狀態機，確認 AI 讀到的內容，就能拿到通過模擬的 Verilog。接著在瀏覽器裡的虛擬開發板上按按鈕試試看。兩個模型都透過 Ollama 在一張 8 GB 的消費級顯示卡上本機執行，不用付費 API，也不需要 FPGA 開發板。
 
 - 線上 Demo（重播錄好的執行過程，不需要 GPU）：https://shangyi7.github.io/paper-to-silicon/
-- Demo 影片：TODO（影片網址）
+- Demo 影片：https://youtu.be/uy0nHVM-JHM
 - 授權：MIT（[LICENSE](LICENSE)）
 
 > 後端會在你的電腦上用模擬器跑 AI 產生的 Verilog。請只在本機執行，絕對不要暴露到網路上。詳見[安全性](#安全性)。

@@ -5,7 +5,7 @@ English | [繁體中文](README.zh-TW.md)
 Photograph a hand-drawn state machine, check what the AI read, and get Verilog that passes simulation. Then press the buttons on a virtual dev board in your browser. Both models run locally through Ollama on one 8 GB consumer GPU, so there is no paid API and no FPGA board involved.
 
 - Live demo (replays recorded runs, no GPU needed): https://shangyi7.github.io/paper-to-silicon/
-- Demo video: TODO (video URL)
+- Demo video: https://youtu.be/uy0nHVM-JHM
 - License: MIT ([LICENSE](LICENSE))
 
 > The backend runs AI-generated Verilog through a simulator on your machine. Run it locally only and never expose it to a network. See [Security](#security).
