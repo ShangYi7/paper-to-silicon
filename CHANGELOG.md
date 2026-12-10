@@ -2,6 +2,17 @@
 
 ## 更新日期：2026-12-10
 
+### 中英 README 與 Devpost 稿補上手繪風格壓力測試結果，並誠實揭露真值測試盲點
+
+- 現象：6 張手繪風格圖的評測報告已完成，但 README、繁中 README 與 Devpost 提交稿都還沒提到這組結果，評審看不到；限制段落也只寫「全部是合成草圖」，沒有說明這 6 張是 AI 生成照片、也沒揭露自動真值 testbench 只比對輸出的盲點。
+- 技術細節：`README.md`、`README.zh-TW.md` 在「Results／結果」新增「手繪風格壓力測試」小節，標明這 6 張是 Gemini Nano Banana 3 生成的手繪風格壓力測試照片、不是手機實拍紙本，列出 spec 符合真值 4／6、讀圖 spec 模擬 6／6（皆 1 次嘗試、0 次自我修正）、原始真值 testbench 5／6、加計 `04_lock` 定向 `a,a,b,a` 測試後端到端 4／6、平均 39.59 秒（讀圖 31.19 秒、建置 8.40 秒），並說明 `06_traffic_messy` 通過 31 項真值檢查、`02_seq101` 41 項錯 10 項、`04_lock` 把 `GOT1 → LOCKED` 的 `a` 讀成 `b`；限制段落改寫合成圖說明、保留「尚未對真實手機拍照的紙本草圖做端到端驗證」，新增「真值 testbench 只比對輸出、可能漏掉當拍輸出相同的內部狀態錯誤」；技術棧與致謝補上 Gemini Nano Banana 3。`docs/DEVPOST.md` 在測試段落補一段同樣數據的摘要與報告相對連結，限制段落同步補上兩點，既有成果段落註明 6 張照片的來源。原本 12 張基準數據與 `eval/results/handdrawn_style_eval.md` 未改動；Demo 影片 TODO 維持原樣。
+- 驗證：逐項比對數字與 `eval/results/handdrawn_style_eval.md` 一致；新增的相對連結都指向存在的檔案；修改檔案無本機絕對路徑；`git diff --check` 通過。純文件變更，版號不變；僅本機提交，不推送。
+- **修改檔案**：
+  - `README.md`
+  - `README.zh-TW.md`
+  - `docs/DEVPOST.md`
+  - `CHANGELOG.md`
+
 ### 六張手繪風格圖完成本機 Ollama 評測，揭露序列偵測讀圖錯誤與密碼鎖漏測
 
 - 現象：前次僅完成 Gemini Nano Banana 3 合成手繪風格照片的離線驗證，尚無實際本機推論結果；不能將合成照片當成真人手機實拍。

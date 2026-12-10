@@ -70,12 +70,14 @@ On 12 test sketches:
 - A self-test checks that, for all 12 ground-truth specs, reference RTL passes the generated testbench and broken RTL is caught. It found a real off-by-one-clock bug in the testbench.
 - The eval runs every sketch in four modes (with or without repair, from the vision spec or the ground-truth spec) so reading errors and coding errors are counted separately. A second script computes the confirm-step numbers.
 - 34 backend unit tests cover the confirm flow (pause, resume, timeout, cancel, restart recovery) and the security rules. Frontend unit tests cover the diagram layout, board model, spec editing and URL flags. The demo and the live confirm flow, including a backend restart in the middle of confirming, were driven in Chrome with Playwright.
+- A separate stress test used 6 AI-generated hand-drawn-style photos made with Gemini Nano Banana 3, with pen strokes, shadows and tilted framing. They are not phone photos of real paper. One local run with `qwen3-vl:8b-instruct`, `qwen2.5-coder:7b` and Icarus Verilog: 4/6 specs matched the ground truth, and 6/6 designs passed simulation against the spec the model read, all on the first attempt with no self-repair. The auto-generated ground-truth testbench passed 5/6. A directed test on the combo lock (inputs `a,a,b,a` gave `unlock=1`, expected 0) showed one of those passes was wrong, so 4/6 are correct end to end. Average time was 39.59 s per image (reading 31.19 s, build 8.40 s). The messiest image, a tilted notebook page with shadows and doodles, was read correctly and passed all 31 ground-truth checks. Report: [`eval/results/handdrawn_style_eval.md`](../eval/results/handdrawn_style_eval.md).
 
 Limitations:
 
 - A pass means the code matches the spec, not the drawing. If a misread arrow is not fixed on the confirm screen, the code and the test agree and are both wrong.
 - Every remaining failure without the confirm step was a reading error. Example: on the 101 sequence detector, the model put a label on the wrong arrow and invented an arrow, so the design passed its own test but lit its output after "0,1" instead of "1,0,1".
-- All eval images are synthetic sketches. Real phone photos have not been evaluated.
+- All eval images are synthetic: 12 matplotlib sketches and 6 AI-generated hand-drawn-style photos. Real phone photos of paper sketches have not been evaluated end to end.
+- The auto-generated ground-truth testbench only compares outputs. On the combo lock the model misread one label, `a` as `b`, and the testbench missed it because the wrong state and the right state both output 0 on that cycle. A directed test caught it.
 - Only synchronous Moore machines and small counters, at most 10 input bits.
 - In the live demo, the combo lock is a real recording. The traffic light and 101 detector are hand-written samples, and each screen says which kind it is. Live mode needs a local GPU.
 
@@ -97,7 +99,7 @@ ollama, qwen3-vl, qwen2.5-coder, icarus-verilog, verilog, python, fastapi, pydan
 
 AI OpenBuild ran from 2026-11-05 to 2026-12-10. The repo's first commit is from 2026-12-07, and all code and docs in it were written during the event: the pipeline and repair loop, prompts, spec schema and auto-fix rules, the confirm step, the testbench and board wrapper generators, the security rules, the eval harness and its 12 sketches, the web UI with the virtual board, and the demo deployment.
 
-Pre-existing and used as-is: Ollama, the Qwen model weights, Icarus Verilog, React, Vite, WaveDrom, FastAPI and other open-source libraries, and the IBM Plex fonts. No external datasets.
+Pre-existing and used as-is: Ollama, the Qwen model weights, Icarus Verilog, React, Vite, WaveDrom, FastAPI and other open-source libraries, and the IBM Plex fonts. The 6 hand-drawn-style stress-test photos were generated with Gemini Nano Banana 3. No external datasets.
 
 AI assistance: built with Claude Code and Codex agents orchestrated in Orca, for planning, backend, frontend, design review, testing, deployment and video.
 

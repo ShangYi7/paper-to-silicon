@@ -126,11 +126,28 @@ Same prompts and code, 12 sketches:
 | qwen2.5vl:7b | 12/12 | 12/12 | 2/12 | 0.64 | 20.1 |
 | qwen3-vl:8b-instruct (default) | 12/12 | 12/12 | 5/12 | 0.69 | 30.0 |
 
+### Hand-drawn-style stress test (6 extra images)
+
+These 6 images are AI-generated hand-drawn-style stress-test photos made with Gemini Nano Banana 3. They add pen strokes, lighting, shadows and tilted framing that the 12 matplotlib sketches don't have. They are not phone photos of real paper. One local run on 2026-12-10 with `qwen3-vl:8b-instruct`, `qwen2.5-coder:7b` and Icarus Verilog; the 12-sketch results above were not re-run. Full report: [`eval/results/handdrawn_style_eval.md`](eval/results/handdrawn_style_eval.md).
+
+| Measure | Result |
+|---|---|
+| Spec matches ground truth | 4/6 (`01_traffic`, `03_counter`, `05_vending`, `06_traffic_messy`) |
+| Simulation pass against the spec the model read | 6/6, all on the first attempt, no self-repair |
+| End-to-end correct, auto-generated ground-truth testbench | 5/6 |
+| End-to-end correct, counting a directed test on `04_lock` | 4/6 |
+| Average time per image | 39.59 s (reading 31.19 s, build 8.40 s) |
+
+- `06_traffic_messy` is a tilted notebook page with shadows and doodles around the diagram. Every state, arrow and output was read correctly and the design passed all 31 ground-truth checks. One run on 6 images is not enough to say messy drawings work in general.
+- `02_seq101`: `S0` was read as `SO` and two arrows were missed. The design passed its own testbench and failed 10 of 41 ground-truth checks.
+- `04_lock` passed the auto-generated ground-truth testbench (46 checks) and was still wrong. The model read the `GOT1 → LOCKED` label `a` as `b`. A directed Icarus test with inputs `a,a,b,a` gives `unlock=1` where it should be 0. The generated testbench only checks outputs, and `LOCKED` and `GOT1` both output 0, so it missed the wrong internal state.
+
 ## Limitations and failure cases
 
 - A pass proves the code matches the spec, not that the spec matches your drawing. The testbench comes from the spec. If nobody fixes a misread arrow on the confirm screen, the code and the test agree with each other and are both wrong.
 - Arrows are the weak point. States and output values were read correctly on all 12 sketches; arrow direction and which label belongs to which arrow were not.
-- All eval images are synthetic sketches. No real phone photos have been evaluated yet (`eval/sketches/real/` is the place for them).
+- All eval images are synthetic: the 12 sketches are drawn with matplotlib, and the 6 hand-drawn-style photos are AI-generated. No real phone photos of paper sketches have been evaluated end to end yet (`eval/sketches/real/` is the place for them).
+- The auto-generated ground-truth testbench only compares outputs. It can miss a wrong internal state when both states give the same output on that cycle, as on `04_lock` above.
 - Failure cases from the eval:
   1. Arrows reversed (`01_traffic_light`, easy), shown above.
   2. A label on the wrong arrow plus an invented arrow (`03_seq_101`, medium). The design passed its own testbench, but the board lit `z` after `0,1` instead of `1,0,1`. It took 6 edits to correct.
@@ -220,10 +237,10 @@ More detail: [`backend/README.md`](backend/README.md) (API, eval, offline checks
 | Backend | Python, FastAPI, Pydantic, sse-starlette, httpx, Pillow |
 | Frontend | React 18, Vite, TypeScript, [WaveDrom](https://wavedrom.com), jsdiff, Vitest, ESLint |
 | Fonts | IBM Plex Sans and IBM Plex Mono (Google Fonts) |
-| Eval sketches | matplotlib and numpy |
+| Eval sketches | matplotlib and numpy (12 sketches); Gemini Nano Banana 3 (6 hand-drawn-style stress-test photos) |
 | Hosting | GitHub Pages (demo build only) |
 
-No external datasets were used. The 12 eval sketches and their ground truth were generated for this project.
+No external datasets were used. The 12 eval sketches, the 6 hand-drawn-style stress-test photos and their ground truth were generated for this project.
 
 ## Built during the event vs. pre-existing
 

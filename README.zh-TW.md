@@ -126,11 +126,28 @@ fixture 的 README 列出了錄製時試過的每一次執行，包括一次第�
 | qwen2.5vl:7b | 12/12 | 12/12 | 2/12 | 0.64 | 20.1 |
 | qwen3-vl:8b-instruct（預設） | 12/12 | 12/12 | 5/12 | 0.69 | 30.0 |
 
+### 手繪風格壓力測試（額外 6 張）
+
+這 6 張是用 Gemini Nano Banana 3 生成的手繪風格壓力測試照片，補上 12 張 matplotlib 草圖沒有的筆跡、光線、陰影和歪斜構圖。它們不是用手機拍真的紙本。2026-12-10 在本機跑了一次，使用 `qwen3-vl:8b-instruct`、`qwen2.5-coder:7b` 和 Icarus Verilog；上面 12 張的結果沒有重跑。完整報告見 [`eval/results/handdrawn_style_eval.md`](eval/results/handdrawn_style_eval.md)。
+
+| 指標 | 結果 |
+|---|---|
+| spec 和正確答案相符 | 4/6（`01_traffic`、`03_counter`、`05_vending`、`06_traffic_messy`） |
+| 通過依模型讀到的 spec 建出的模擬 | 6/6，全部第 1 次就過，沒有用到自我修復 |
+| 端到端正確，自動產生的正確答案 Testbench | 5/6 |
+| 端到端正確，加計 `04_lock` 的定向測試 | 4/6 |
+| 每張平均耗時 | 39.59 秒（讀圖 31.19 秒、建置 8.40 秒） |
+
+- `06_traffic_messy` 是一頁歪斜的筆記本，狀態圖周圍有陰影和塗鴉。狀態、箭頭和輸出全部讀對，設計也通過全部 31 項正確答案檢查。不過只有 6 張圖、跑一次，不能就此說潦草的圖都沒問題。
+- `02_seq101`：`S0` 被讀成 `SO`，還漏了兩條箭頭。設計通過了自己的 Testbench，正確答案檢查則是 41 項錯 10 項。
+- `04_lock` 通過了自動產生的正確答案 Testbench（46 項檢查），其實還是錯的。模型把 `GOT1 → LOCKED` 的標籤 `a` 讀成 `b`。用 Icarus 跑定向測試，輸入 `a,a,b,a` 會得到 `unlock=1`，正確應該是 0。自動產生的 Testbench 只檢查輸出，而 `LOCKED` 和 `GOT1` 的輸出都是 0，所以沒抓到內部狀態走錯。
+
 ## 限制與失敗案例
 
 - 通過只代表程式碼符合 spec，不代表 spec 符合你畫的圖。Testbench 是從 spec 來的。如果沒人在確認畫面上修正讀錯的箭頭，程式碼和測試會彼此一致，但兩個都是錯的。
 - 箭頭是弱點。12 張草圖的狀態和輸出值全部讀對了，箭頭方向和標籤屬於哪條箭頭則沒有。
-- 所有評測圖片都是合成草圖，還沒評測過真正用手機拍的照片（`eval/sketches/real/` 就是預留給它們的位置）。
+- 所有評測圖片都是合成的：12 張草圖用 matplotlib 畫，6 張手繪風格照片由 AI 生成。還沒有對真正用手機拍的紙本草圖做過端到端驗證（`eval/sketches/real/` 就是預留給它們的位置）。
+- 自動產生的正確答案 Testbench 只比對輸出。兩個狀態在同一拍輸出相同時，內部狀態走錯它可能抓不到，像上面的 `04_lock`。
 - 評測中的失敗案例：
   1. 箭頭讀反（`01_traffic_light`，簡單），如上所示。
   2. 標籤放錯箭頭，外加一條憑空多出的箭頭（`03_seq_101`，中等）。設計通過了自己的 Testbench，但開發板在 `0,1` 之後就亮起 `z`，而不是 `1,0,1`。修正需要 6 次編輯。
@@ -220,10 +237,10 @@ npm run dev          # http://localhost:5173, proxies /api to http://localhost:8
 | 後端 | Python、FastAPI、Pydantic、sse-starlette、httpx、Pillow |
 | 前端 | React 18、Vite、TypeScript、[WaveDrom](https://wavedrom.com)、jsdiff、Vitest、ESLint |
 | 字型 | IBM Plex Sans 與 IBM Plex Mono（Google Fonts） |
-| 評測草圖 | matplotlib 與 numpy |
+| 評測草圖 | matplotlib 與 numpy（12 張草圖）；Gemini Nano Banana 3（6 張手繪風格壓力測試照片） |
 | 託管 | GitHub Pages（只放 Demo 建置） |
 
-沒有使用任何外部資料集。12 張評測草圖和它們的正確答案都是為這個專案產生的。
+沒有使用任何外部資料集。12 張評測草圖、6 張手繪風格壓力測試照片和它們的正確答案，都是為這個專案產生的。
 
 ## 活動期間開發 vs. 既有成果
 
