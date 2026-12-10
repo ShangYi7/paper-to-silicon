@@ -1,5 +1,28 @@
 # Changelog
 
+## 更新日期：2026-12-10
+
+### 新增 6 張手繪風格狀態機測試集與獨立評測腳本（待本機 Ollama 推論）
+
+- 現象：既有評測集僅涵蓋 12 張程式繪製的 `eval/sketches/synthetic/` 基準圖，缺少針對逼真手繪風格、光照陰影與歪斜構圖的獨立測試案例與隔離評測入口；若直接跑原 `eval/run_eval.py` 也會覆寫既有基準結果。
+- 技術細節：建立獨立測試目錄 `eval/cases_handdrawn_style/`，納入 6 張由 Gemini Nano Banana 3 生成的手繪風格狀態機測試圖（屬 AI 生成手繪風格模擬照片，非真人手機實拍，含刻意潦草歪斜的 `06_traffic_messy.jpg`）並依 `DRAWING_GUIDE.md` 撰寫對應 6 份 `DesignSpec` 真值 JSON；`02_seq101.json` 與 `03_counter.json` 依 `DesignSpec` 預設停留語意省略自迴圈，`04_lock.json` 明確記錄同時輸入 `a`、`b` 時依 `DRAWING_GUIDE.md` 順序採推進優先（`GOT1` 先 `b` 後 `a`、`GOT2` 先 `a` 後 `b`）。新增獨立評測腳本 `eval/run_handdrawn_style_eval.py`，將暫存輸出隔離於 `eval/results/work/handdrawn_style/` 並輸出獨立檔案 `eval/results/handdrawn_style_results.{csv,json}`，另提供 `spec_equivalent_single_active` 區分未定義同時輸入，確保不覆寫既有 12 張基準檔與結果。
+- 驗證：離線完成 `py_compile` 語法檢查、後端 `unittest` 34 項、`backend.scripts.selftest` 12 組與新增 6 組手繪測試集的讀圖／schema／`generate_testbench`／`generate_top`／真實 `iverilog` + `vvp` 參考 RTL 與故障注入驗證（皆 0 警告通過），並確認無本機絕對路徑殘留。受當前工作區環境代理阻擋 `localhost:11434`（`403: Port 11434 not allowed for HTTP`），本次未執行真實 Ollama 推論亦未產出評測報告，待具本機 Ollama 存取權之環境執行 `backend\.venv\Scripts\python.exe eval\run_handdrawn_style_eval.py --fresh-vision`。僅本機分支提交，未推送，版號不變。
+- **修改檔案**：
+  - `eval/cases_handdrawn_style/01_traffic.jpg`
+  - `eval/cases_handdrawn_style/01_traffic.json`
+  - `eval/cases_handdrawn_style/02_seq101.jpg`
+  - `eval/cases_handdrawn_style/02_seq101.json`
+  - `eval/cases_handdrawn_style/03_counter.jpg`
+  - `eval/cases_handdrawn_style/03_counter.json`
+  - `eval/cases_handdrawn_style/04_lock.jpg`
+  - `eval/cases_handdrawn_style/04_lock.json`
+  - `eval/cases_handdrawn_style/05_vending.jpg`
+  - `eval/cases_handdrawn_style/05_vending.json`
+  - `eval/cases_handdrawn_style/06_traffic_messy.jpg`
+  - `eval/cases_handdrawn_style/06_traffic_messy.json`
+  - `eval/run_handdrawn_style_eval.py`
+  - `CHANGELOG.md`
+
 ## 更新日期：2026-12-08
 
 ### 繁中讀者可直接閱讀 README，並對照英繁介面的操作名稱
